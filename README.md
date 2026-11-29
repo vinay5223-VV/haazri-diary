@@ -1,6 +1,6 @@
 # HAAZRI DIARY · हाज़िरी डायरी
 
-A voice-first Hindi work diary for a civic-services hackathon. A worker records a day, checks the spoken interpretation, confirms it and sees their wage balance. An overdue week can become a bilingual complaint they can listen to, print or share.
+A voice-first Hindi and English work diary for a civic-services hackathon. A worker records a day, checks the spoken interpretation, confirms it and sees their wage balance. An overdue week can become a bilingual complaint they can listen to, print or share.
 
 ## Run
 
@@ -26,17 +26,23 @@ npm start
 
 The backend uses Express and better-sqlite3. The browser loads ES modules directly. Use the same Node major version for installing native dependencies and running the server.
 
+## Language and layout
+
+On first visit, a Hindi browser opens in Hindi. Other browser languages open in English. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language.
+
+Phones have a bottom navigation bar, tablets use two-column card grids and desktops have a left sidebar. At desktop width, the diary places wage totals beside the calendar. The typing box on the evening screen is always visible.
+
 ## Three-minute demo
 
 | Time | Action |
 | --- | --- |
-| 0:00 | Open the welcome screen in Chrome, tap **डेमो देखें** and accept the spoken storage notice. Each demo session opens an independent sample diary. |
-| 0:20 | Tap **आज का काम**, then the microphone. Say “आज पूरा दिन। नहीं, आधा दिन। पानी नहीं था। पैसा नहीं आया।” A picture picker and a typing panel provide two more ways to give the same entry. |
-| 0:50 | Listen to the half-day, unpaid-work and water-problem read-back. Use **बदलें** to change one field, then **हाँ, लिख लें**. With the ₹300 sample rate this adds half a day and ₹150 pending. |
-| 1:20 | Tap the day's calendar card and listen. Re-entering the same date updates that record. The totals cover the whole account and the calendar shows the last 30 days. |
-| 1:45 | Tap **मसौदा बनाएँ** on the overdue-week card. Listen to the Hindi draft and show the short English block. The complaint screen also has **नमूना तारीख**, which advances the demo by one week. |
-| 2:20 | Print or open the share sheet. Mark **शिकायत भेज दी** after sharing. Tap **पैसा आ गया** to mark the linked workdays paid and verify the diary balance. |
-| 2:50 | To show picture sign-in, leave the demo via settings. Choose a worksite, an available symbol and three pictures, then repeat the sequence. |
+| 0:00 | Open the app in Chrome. Choose English with **हिं \| EN** if needed. Select **See demo** and accept the storage notice. |
+| 0:20 | Open **Today's work** and tap the microphone. Say “Worked today, full day, no, half day. No water. Not paid.” You can also use **Type to test**. |
+| 0:50 | Listen to the half-day and unpaid-work read-back. Switch to Hindi on the same screen and tap **सुनें**. Confirm with **हाँ, लिख लें**. |
+| 1:15 | Show the extra half-day and ₹150 pending at the ₹300 sample rate. Tap today's calendar card to hear its details. |
+| 1:40 | Use the overdue-week card to create a draft. Listen in Hindi, then switch to English. Both versions retain the same dates, amount and English official block. |
+| 2:10 | Print or share the complaint. Mark **Complaint sent**. When **Payment received** is selected, the linked days become paid. |
+| 2:40 | Return to the diary to show the updated balance. Switch to Hindi and replay the totals. |
 
 For the last-week parser example, try “Aaj talab pe kaam kiya, poora din. Nahi, aadha din. Paani nahi tha. Pichhle hafte ka paisa nahi aaya.” The last spoken day length wins. Last-week payment statements update confirmed work from the previous Monday–Sunday only. A new worked day starts unpaid unless payment for that day is recorded. A previous payment state for that date is preserved when payment refers to last week.
 
@@ -56,7 +62,7 @@ All dates use Asia/Kolkata. For each completed unpaid week, count the days after
 
 ## Voice and optional services
 
-Use Chrome or Edge with microphone access on localhost or HTTPS. Browser recognition requires connectivity and can vary by device or browser. Hindi read-aloud requires an installed or available Hindi voice. Tap once to enable speech. Replay uses the speaker button. Picture and typing controls work independently of speech availability.
+Use Chrome or Edge with microphone access on localhost or HTTPS. Browser recognition requires connectivity and can vary by device or browser. Read-aloud requires an available voice for the selected language. Tap once to enable speech. Replay uses the speaker button. Picture and typing controls work independently of speech availability.
 
 The optional services are inside **वैकल्पिक सेवाएँ** on the evening screen. Each disabled service displays **key not set**. With credentials present, the worker can explicitly send a short recording to Sarvam or typed text to Groq. The normal browser and rule-based flow stays available.
 
@@ -73,4 +79,4 @@ Adapter documentation: [Sarvam REST transcription](https://docs.sarvam.ai/api-re
 
 ## Verification
 
-`node --test` covers the Hindi/Hinglish parser, India midnight, week and compensation boundaries, registration collisions, lockout and expiry, quota, demo separation, deletion and optional service contracts. Tests create a temporary database. For an interactive check, run the demo above and confirm the paid and pending totals before and after resolving the complaint.
+`node --test` covers the English/Hindi/Hinglish parser, translation key parity, language selection, complaint variants, India midnight, week and compensation boundaries, registration collisions, lockout and expiry, quota, demo separation, deletion and optional service contracts. Tests create a temporary database. For an interactive check, run the demo above and confirm the paid and pending totals before and after resolving the complaint.

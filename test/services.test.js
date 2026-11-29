@@ -30,3 +30,12 @@ test('cloud audio adapter posts in-memory Hindi multipart data', async (t) => {
   });
   assert.equal((await transcribe(Buffer.alloc(4), 'audio/webm')).text, 'आधा दिन');
 });
+
+test('cloud audio adapter follows English selection', async (t) => {
+  process.env.SARVAM_API_KEY = 'test';
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(opts.body.get('language_code'), 'en-IN');
+    return Response.json({ transcript: 'half day' });
+  });
+  assert.equal((await transcribe(Buffer.alloc(4), 'audio/webm', 'en')).text, 'half day');
+});

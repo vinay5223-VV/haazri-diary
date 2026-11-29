@@ -1,4 +1,4 @@
-const cacheName = 'haazri-shell-v1';
+const cacheName = 'haazri-shell-bilingual-v2';
 const shell = [
   '/',
   '/styles.css',

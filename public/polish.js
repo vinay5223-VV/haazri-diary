@@ -1,4 +1,4 @@
-import { L } from './i18n.js';
+import { L, language } from './i18n.js';
 import { actions, state, btn, app, api, notify, today } from './app.js';
 let recording = null;
 function halt() {
@@ -61,7 +61,6 @@ state.addCloud = async () => {
 actions.cloudText = async () => {
   const text = app.querySelector('#words').value.trim();
   if (!text) {
-    app.querySelector('#words').closest('details').open = true;
     app.querySelector('#words').focus();
     notify(L.typed);
     return;
@@ -112,7 +111,7 @@ actions.cloudMic = async () => {
       try {
         const resp = await fetch('/api/stt', {
           method: 'POST',
-          headers: { 'Content-Type': mime },
+          headers: { 'Content-Type': mime, 'X-Diary-Language': language },
           body: new Blob(chunks, { type: mime }),
         });
         const result = await resp.json();

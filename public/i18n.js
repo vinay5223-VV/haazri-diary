@@ -170,7 +170,6 @@ export const hi = {
   officialPay:
     'Wage payment request\nWork dates: {dates}. Days worked: {days}. Pending: INR {pending}. Delay: {delay} days. Approximate compensation: INR {estimate}.',
   officialFacility: 'Worksite issue: {problem}. Dates: {dates}.',
-  legacyRequest: 'कृपया मेरी शिकायत की जाँच करें।',
   speechBreak: '। ',
   '🐘': 'हाथी',
   '🐟': 'मछली',
@@ -378,7 +377,6 @@ export const en = {
   officialPay:
     'Wage payment request\nWork dates: {dates}. Days worked: {days}. Pending: INR {pending}. Delay: {delay} days. Approximate compensation: INR {estimate}.',
   officialFacility: 'Worksite issue: {problem}. Dates: {dates}.',
-  legacyRequest: 'Please review the details of my complaint below.',
   speechBreak: '. ',
   '🐘': 'Elephant',
   '🐟': 'Fish',

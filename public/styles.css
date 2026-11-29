@@ -966,3 +966,13 @@ summary,
     display: none !important;
   }
 }
+
+.language {
+  gap: 0.28rem;
+  font-weight: 500;
+}
+.language .current {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}

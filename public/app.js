@@ -89,9 +89,15 @@ export function show(name, html, prompt) {
     (name === 'home' ? btn('settings', L.settings, '⚙', 'listen') : '') +
     btn('replay', L.listen, '🔊', 'listen') +
     btn('language', L.toggle, '', 'language');
-  nav
-    .querySelector('[data-act=language]')
-    .setAttribute('aria-label', L.language + ' · ' + L.toggle);
+  const languageButton = nav.querySelector('[data-act=language]');
+  languageButton.innerHTML = L.toggle
+    .split(' | ')
+    .map((label, i) => {
+      const code = i === 0 ? 'hi' : 'en';
+      return `<span lang="${code}" class="${language === code ? 'current' : ''}">${label}</span>`;
+    })
+    .join(' | ');
+  languageButton.setAttribute('aria-label', L.language + ' · ' + L.toggle);
   app.innerHTML = html;
   document.querySelector('#foot').innerHTML =
     `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;

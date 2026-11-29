@@ -129,7 +129,8 @@ api.get('/complaints', requireAccount, (req, res) =>
       .all(req.account.id)
       .map(({ body, body_en, ...row }) => {
         const official = body.split('\n\n').slice(1).join('\n\n');
-        const english = body_en || en.legacyRequest + '\n\n' + official;
+        // Older drafts already contain their original dates and amounts in English.
+        const english = body_en || official.replace('\n' + en.proof, '\n\n' + en.proof);
         return {
           ...row,
           body: req.get('X-Diary-Language') === 'en' ? english : body,

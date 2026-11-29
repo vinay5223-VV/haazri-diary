@@ -2,7 +2,7 @@ export function enabled(value) {
   return !!value && !/^your_/.test(value);
 }
 export const missingKey = { available: false, message: 'key not set' };
-export async function transcribe(bytes, mime) {
+export async function transcribe(bytes, mime, language = 'hi') {
   const key = process.env.SARVAM_API_KEY;
   if (!enabled(key)) return missingKey;
   if (!Buffer.isBuffer(bytes) || !bytes.length) throw new Error('empty audio');
@@ -12,7 +12,7 @@ export async function transcribe(bytes, mime) {
     new Blob([bytes], { type: mime }),
     'speech.' + (mime.includes('ogg') ? 'ogg' : 'webm'),
   );
-  form.append('language_code', 'hi-IN');
+  form.append('language_code', language === 'en' ? 'en-IN' : 'hi-IN');
   form.append('model', 'saaras:v4');
   form.append('mode', 'transcribe');
   const response = await fetch('https://api.sarvam.ai/speech-to-text', {

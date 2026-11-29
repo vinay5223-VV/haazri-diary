@@ -3,7 +3,7 @@ import { scryptSync, timingSafeEqual, randomBytes, randomUUID } from 'node:crypt
 import { db } from './db.js';
 import { requireAccount, session } from './auth.js';
 import { clock, quota } from './routes.js';
-import { pictures, symbols } from '../public/i18n.js';
+import { pictures, symbols, languages } from '../public/i18n.js';
 
 if (!db.pragma('table_info(accounts)').some((c) => c.name === 'rate_set'))
   db.exec('ALTER TABLE accounts ADD COLUMN rate_set INTEGER DEFAULT 0');
@@ -26,7 +26,9 @@ accounts.get('/symbols', (req, res) => {
     .all(req.query.worksite)
     .map((r) => r.symbol);
   res.json(
-    symbols.filter(([s]) => (req.query.mode === 'login' ? used.includes(s) : !used.includes(s))),
+    symbols
+      .filter(([s]) => (req.query.mode === 'login' ? used.includes(s) : !used.includes(s)))
+      .map(([s]) => [s, languages[req.get('X-Diary-Language') === 'en' ? 'en' : 'hi'][s]]),
   );
 });
 accounts.post('/register', (req, res) => {

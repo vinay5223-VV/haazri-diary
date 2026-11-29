@@ -1,4 +1,4 @@
-import { L, sites, pictures } from './i18n.js';
+import { L, language, siteIcons, pictureIcons } from './i18n.js';
 import {
   state,
   show,
@@ -42,7 +42,7 @@ actions.accountMode = (mode) => {
       L.site,
       choice(
         'site',
-        sites.map(([s, n], i) => [i + 1, n, s]),
+        siteIcons.map((s, i) => [i + 1, L[s], s]),
       ),
     ),
     L.site,
@@ -59,7 +59,7 @@ actions.site = async (v) => {
       list.length
         ? choice(
             'symbol',
-            list.map(([s, n]) => [s, n, s]),
+            list.map(([s]) => [s, L[s], s]),
           )
         : '<p>' + L.noSymbols + '</p>',
     ),
@@ -70,7 +70,7 @@ actions.symbol = (v) => {
   flow.symbol = v;
   flow.pin = [];
   flow.first = null;
-  pinPage();
+  pinPage(L[v] + L.speechBreak + L.pin);
 };
 function shuffle(items) {
   const a = [...items];
@@ -82,8 +82,8 @@ function shuffle(items) {
 }
 function pinPage(prompt = '') {
   const title = flow.first ? L.repeat : L.pin;
-  const grid = shuffle(pictures)
-    .map(([v, n]) => `<button data-act="pin" data-val="${v}" aria-label="${n}">${v}</button>`)
+  const grid = shuffle(pictureIcons)
+    .map((v) => `<button data-act="pin" data-val="${v}" aria-label="${L[v]}">${v}</button>`)
     .join('');
   show(
     'pin',
@@ -101,12 +101,12 @@ actions.pinUndo = () => {
 };
 actions.pin = async (v) => {
   flow.pin.push(v);
-  const name = pictures.find(([s]) => s === v)[1];
+  const name = L[v];
   if (flow.pin.length < 3) return pinPage(name);
   if (flow.mode === 'register' && !flow.first) {
     flow.first = [...flow.pin];
     flow.pin = [];
-    return pinPage(name + '। ' + L.repeat);
+    return pinPage(name + L.speechBreak + L.repeat);
   }
   if (flow.first && flow.first.join() !== flow.pin.join()) {
     flow.first = null;
@@ -130,7 +130,7 @@ actions.pin = async (v) => {
   state.cfg = await api('config');
   state.sample = false;
   await navigate(state.intent);
-  speak(name + '। ' + state.prompt);
+  speak(name + L.speechBreak + state.prompt);
 };
 async function settings() {
   meter = await api('meter');
@@ -143,7 +143,7 @@ function settingsView() {
     panel(
       '⚙️',
       L.settings,
-      `<h2>${L.rate}</h2><p>${meter.rateSet ? L.rateLocked : L.sampleRate + ' · ' + L.fixRate}</p><div class="line">${meter.rateSet ? '' : btn('sub', L.less, '−')}<strong>₹${rate}</strong>${meter.rateSet ? '' : btn('add', L.more, '+')}${meter.rateSet ? '' : btn('setRate', L.setRate, '✓', 'primary')}</div><hr><h2>${L.meter}</h2><progress value="${meter.used}" max="${meter.max}"></progress> <span>${meter.used} / ${meter.max} ${L.entries}</span><hr><div class="actions">${btn('fresh', L.newAccount, '🌱')}${btn('logout', L.logout, '🔒')}${btn('deleteAsk', L.delete, '🗑️', 'danger')}</div>`,
+      `<h2>${L.rate}</h2><p>${meter.rateSet ? L.rateLocked : L.sampleRate + ' · ' + L.fixRate}</p><div class="line">${meter.rateSet ? '' : btn('sub', L.less, '−')}<strong>₹${rate}</strong>${meter.rateSet ? '' : btn('add', L.more, '+')}${meter.rateSet ? '' : btn('setRate', L.setRate, '✓', 'primary')}</div><hr><h2>${L.meter}</h2><progress value="${meter.used}" max="${meter.max}"></progress> <span>${meter.used} / ${meter.max} ${L.entries}</span><hr><div class="actions">${btn('fresh', L.fresh, '🌱')}${btn('logout', L.logout, '🔒')}${btn('deleteAsk', L.delete, '🗑️', 'danger')}</div>`,
     ),
     L.settings,
   );
@@ -203,12 +203,15 @@ state.other = (key) => {
 actions.checkin = async () => {
   await api('checkin', 'POST', { asOf: today() });
   chime();
+  showChecked();
+};
+function showChecked() {
   show(
     'checked',
     panel('✅', L.savedMorning, `<p>${L.ownMorning}</p>${btn('diary', L.diary, '🗓️', 'primary')}`),
     L.savedMorning,
   );
-};
+}
 state.complaintButtons = (c) => {
   const follow =
     c.status === 'shared' && (Date.parse(today()) - Date.parse(c.shared_at)) / 86400000 >= 15;
@@ -234,9 +237,9 @@ actions.voiceStatus = (id) => {
   notify(L.listening);
   recognize(
     (t) => {
-      const fn = /पैसा आ गया|paisa aa gaya|दिक्कत दूर हुई/i.test(t)
+      const fn = /payment received|issue resolved|पैसा आ गया|paisa aa gaya|दिक्कत दूर हुई/i.test(t)
         ? actions.resolve
-        : /शिकायत भेज दी|shikayat bhej di/i.test(t)
+        : /complaint sent|शिकायत भेज दी|shikayat bhej di/i.test(t)
           ? actions.sent
           : null;
       if (fn) fn(id).catch(() => notify(L.server));
@@ -253,7 +256,8 @@ actions.voiceStatus = (id) => {
 };
 actions.follow = (id) => {
   const c = state.complaints.find((c) => c.id === +id);
-  state.followBody = L.followText + '\n' + c.body;
+  state.followId = id;
+  state.followBody = L.followText + '\n' + (c.translations?.[language] || c.body);
   show(
     'follow',
     panel(
@@ -265,3 +269,18 @@ actions.follow = (id) => {
   );
 };
 actions.followRead = () => speak(state.followBody.split('\n\n')[0]);
+
+state.refreshAccount = (name) => {
+  const views = {
+    account: state.accountPage,
+    worksite: () => actions.accountMode(flow.mode),
+    symbol: () => actions.site(flow.worksite),
+    pin: () => pinPage(),
+    settings: settingsView,
+    delete: actions.deleteAsk,
+    morning: () => state.other('morning'),
+    checked: showChecked,
+    follow: () => actions.follow(state.followId),
+  };
+  return views[name]?.();
+};

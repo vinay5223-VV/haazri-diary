@@ -46,7 +46,17 @@ api.get('/config', (req, res) =>
     rate: req.account?.daily_rate || 300,
   }),
 );
-api.get('/worksites', (req, res) => res.json(db.prepare('SELECT * FROM worksites').all()));
+api.get('/worksites', (req, res) =>
+  res.json(
+    db
+      .prepare('SELECT * FROM worksites')
+      .all()
+      .map((site) => ({
+        ...site,
+        label: req.get('X-Diary-Language') === 'en' ? en[site.icon] : site.label,
+      })),
+  ),
+);
 api.post('/demo', (req, res) => {
   session(res, newDemo());
   res.json({ ok: true });

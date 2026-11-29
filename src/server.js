@@ -3,6 +3,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {seed} from './seed.js';
 import {api} from './routes.js';
+import {accounts} from './accounts.js';
 seed();
 const app=express(), root=fileURLToPath(new URL('../',import.meta.url));
 app.disable('x-powered-by');
@@ -12,7 +13,7 @@ app.use('/api',(req,res,next)=>{
   res.set('Cache-Control','no-store');
   if(!['GET','HEAD'].includes(req.method) && req.headers.origin && new URL(req.headers.origin).host!==req.headers.host) return res.sendStatus(403);
   next();
-},api);
+},api,accounts);
 app.use('/shared',express.static(path.join(root,'shared')));
 app.use(express.static(path.join(root,'public')));
 app.use((err,req,res,next)=>{if(!err.status) console.error(err.message);res.status(err.status || 500).json({error:err.status?err.code || 'invalid':'server'})});

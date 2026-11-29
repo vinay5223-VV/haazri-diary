@@ -142,4 +142,4 @@ document.addEventListener('click',async ev=>{
 });
 document.querySelector('#brand').textContent=L.brand;document.querySelector('#latin').textContent=L.latin;
 export async function boot(){state.cfg=await api('config');state.cfg.signedIn?home():welcome()}
-boot().catch(handle);
+import('./accounts.js').then(boot).catch(handle);

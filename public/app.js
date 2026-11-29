@@ -1,145 +1,456 @@
-import {L,icon,num,dateLabel,fractionKey} from './i18n.js';
-import {speak,stopAudio,recognize,chime,hindiVoice} from './speech.js';
-import {shiftDate,parseEntry} from '/shared/parser.js';
+import { L, icon, num, dateLabel, fractionKey } from './i18n.js';
+import { speak, stopAudio, recognize, chime, hindiVoice } from './speech.js';
+import { shiftDate, parseEntry } from '/shared/parser.js';
 
-export const app=document.querySelector('#app');
-const nav=document.querySelector('#tools');
-export const state={cfg:{},screen:'welcome',prompt:'',sample:false,entry:null,transcript:'',tries:0,intent:'home'};
-export const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const btn=(act,label,emoji='',cls='',val='')=>`<button type="button" data-act="${act}" data-val="${esc(val)}" class="${cls}">${emoji?`<span class="glyph" aria-hidden="true">${emoji}</span>`:''}${esc(label)}</button>`;
-export const choice=(act,options,selected=[])=>`<div class="choice">${options.map(([value,label,emoji])=>btn(act,label,emoji,selected.includes(value)?'selected':'',value)).join('')}</div>`;
-export const panel=(emoji,title,content)=>`<section class="panel"><span class="face" aria-hidden="true">${emoji}</span><h1>${esc(title)}</h1>${content}</section>`;
-export const today=()=>state.sample?shiftDate(state.cfg.today,7):state.cfg.today;
-export async function api(url,method='GET',data) {
- const response=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});
- const result=await response.json();
- if(!response.ok) throw new Error(result.error || 'server');
- return result;
-}
-export const dated=(url)=>url+'?asOf='+today();
-let timer;
-export function notify(text){const el=document.querySelector('#notice');el.textContent=text;clearTimeout(timer);timer=setTimeout(()=>el.textContent='',4200)}
-export function show(name,html,prompt){
- stopAudio();state.screen=name;state.prompt=prompt;
- nav.innerHTML=(name!=='welcome' && name!=='home'?btn('back',L.back):'')+(name==='home'?btn('settings',L.settings,'⚙','listen'):'')+btn('replay',L.listen,'◖))','listen');
- app.innerHTML=html;
- document.querySelector('#foot').innerHTML=`<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span>`;
- window.scrollTo(0,0);speak(prompt);
-}
-const keys=['morning','evening','diary','complaints'];
-function tiles(){
- return '<div class="tiles">'+keys.map(key=>`<button class="tile" data-act="tile" data-val="${key}"><span class="big" aria-hidden="true">${icon[key]}</span><strong>${L[key]}</strong><small>${L[key+'Sub']}</small></button>`).join('')+'</div>';
-}
-function art(){return `<div class="art" aria-hidden="true"><span class="spark">✦</span><div class="book"><b>${L.page}</b>${[['☀️',L.sampleWork],['🪙',L.samplePay],['🌱',L.samplePlace]].map(([e,s])=>`<div><span>${e}</span>${s}<i>✓</i></div>`).join('')}</div><span class="wheat">🌾</span></div>`}
-export function welcome(){
- show('welcome',`<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start',L.start,'✎','primary')}${btn('demo',L.demo,'▷')}</div></div>${art()}</section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,L.intro);
-}
-function consent(mode){
- state.mode=mode;
- show('consent',panel('📗',L.start,`<p>${L.consent}</p>${mode==='demo'?'<p>'+L.demoConsent+'</p>':''}${btn('accept',L.accept,'✓','primary')}`),L.consent);
-}
-export function home(){
- show('home',`<section class="heroHome"><span class="overline">${state.cfg.demo?L.sample:L.actual} · ${dateLabel(today(),true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p></section>${tiles()}`,L.ready);
-}
-function startEntry(){
- state.entry=null;state.transcript='';state.tries=0;entryPage();
-}
-function entryPage(note=''){
- show('evening',panel('🎙️',L.ask,`<div class="center">${btn('mic', '', '🎙️','primary mic')}<p id="micStatus">${note||L.say}</p></div><div class="actions">${btn('picture',L.pictures,'☀️')}</div><p class="note" id="voiceNote">${hindiVoice()?'':L.noVoice}</p><details><summary>${L.typed}</summary><textarea maxlength="2000" id="words" aria-label="${L.typed}" placeholder="${L.placeholder}"></textarea>${btn('typed',L.read,'◖))')}</details>`),note||L.ask);
- app.querySelector('.mic').setAttribute('aria-label',L.say);
-}
-async function parse(text){
- if(!text.trim()){entryPage(L.empty);return}
- state.transcript=text;
- state.entry=await api('parse','POST',{text,asOf:today()});
- advance();
-}
-function advance(){
- const e=state.entry;
- if(e.dayFraction===null) return field('dayFraction');
- if(e.dayFraction!==0 && !e.payStatus) return field('payStatus');
- if(state.pictureProblem){state.pictureProblem=false;return field('problems')}
- review();
-}
-function field(key){
- const e=state.entry;
- const options={dayFraction:['full','half','off'],payStatus:['paid','unpaid'],problems:['water','shade','first_aid','far','none'],date:['when','yesterday','before'],payScope:['entry','lastWeek']};
- const question=({dayFraction:L.dayPrompt,payStatus:L.payPrompt,problems:L.problemPrompt})[key]||L[key];
- state.field=key;
- show('field',panel(icon[key],question,choice('pick',options[key].map(k=>[k,L[k],icon[k]||'📆']),key==='problems'?e.problems:[])+(key==='problems'?btn('fieldDone',L.done,'✓','primary'):'')),question);
-}
-function pick(v){
- const e=state.entry;
- if(state.field==='problems'){
-  if(v==='none'){e.problems=[];return advance()}
-  e.problems=e.problems.includes(v)?e.problems.filter(p=>p!==v):[...e.problems,v];
-  return field('problems');
- }
- if(state.field==='dayFraction'){e.dayFraction={full:1,half:0.5,off:0}[v];if(!e.dayFraction && e.payScope==='entry')e.payStatus=null;}
- else if(state.field==='date') e.date=shiftDate(today(),{when:0,yesterday:-1,before:-2}[v]);
- else e[state.field]=v;
- advance();
-}
-const chip=(key)=>`<span class="chip">${icon[key]||'📆'} ${L[key]}</span>`;
-function review(){
- const e=state.entry, keys=[fractionKey(e.dayFraction),...(e.payStatus?[e.payStatus]:[]),...(e.payScope==='lastWeek'?['lastWeek']:[]),...e.problems];
- const spoken=[dateLabel(e.date),...keys.map(k=>L[k]),L.correct].join('। ');
- show('review',panel('📖',L.correct,`<p>${dateLabel(e.date,true)}</p><div class="chips">${keys.map(chip).join('')}</div>${e.payScope==='lastWeek'?'<p>'+L.lastWeekInfo+'</p>':''}<div class="actions">${btn('save',L.yes,'✓','primary')}${btn('correct',L.no,'✕','danger')}</div>`),spoken);
-}
-const four=['days','due','received','pending'];
-function totalSpeech(s){return four.map(k=>L[k]+' '+num(s[k])+(k==='days'?'':' '+L.rs)).join('। ')}
-function stats(s){return '<div class="stats">'+four.map(k=>`<div class="stat"><span>${L[k]}</span><b>${k==='days'?'':'₹'}${num(s[k])}</b><span aria-hidden="true" class="dots">${'●'.repeat(Math.min(6,Math.ceil(s[k]/(k==='days'?1:state.cfg.rate))))}</span></div>`).join('')+'</div>'}
-export async function diary(){
- const [rows,s]=await Promise.all([api(dated('diary')),api(dated('summary'))]);state.rows=rows;
- const cells=Array.from({length:30},(_,i)=>{
-  const date=shiftDate(today(),-29+i),row=rows.find(r=>r.work_date===date);
-  const mark=row?.confirmed?icon[fractionKey(row.day_fraction)]:row?'🌅':'·';
-  const extra=row?[icon[row.pay_status],...row.problems.map(p=>icon[p]),row.checkin_time && row.official===0?'🚩':''].filter(Boolean).join(''):'';
-  return `<button data-act="day" data-val="${date}" class="${row?'':'blank'}" aria-label="${dateLabel(date)} ${row?L.diary:L.noEntry}"><small>${dateLabel(date)}</small><b>${mark} ${extra}</b></button>`;
- }).join('');
- show('diary',`<h1>${L.diary}</h1><section class="card"><h2>${L.allTotals}</h2>${stats(s)}${s.overdue.length?overdue(s.overdue[0]):''}</section><section class="card"><h2>${L.last30}</h2><div class="calendar">${cells}</div></section>`,totalSpeech(s));
-}
-function overdue(w){return `<div class="alert"><strong>🪙 ${L.overdue}</strong><p>${dateLabel(w.start)} – ${dateLabel(w.end)} · ₹${num(w.pending)}</p>${btn('draft',L.create,'✏️','primary',w.start)}</div>`}
-export async function complaints(focus){
- const [list,s,rows]=await Promise.all([api('complaints'),api(dated('summary')),api(dated('diary'))]);
- state.complaints=list;
- const offers=s.overdue.filter(w=>!list.some(c=>c.type==='pay'&&c.topic===w.start)).map(overdue).join('');
- const facilities=[...new Set(rows.flatMap(r=>r.problems))].filter(p=>!list.some(c=>c.type==='facility'&&c.topic===p)).map(p=>btn('facility',L[p]+' · '+L.create,icon[p],'',p)).join('');
- const cards=list.map(c=>`<article class="card"><span class="chip">${icon[c.status]} ${L[c.status]}</span><h2>${L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft',L.listen,'◖))','',c.id)}${state.complaintButtons?.(c)||''}</div></article>`).join('');
- show('complaints',`<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo?btn('sample',state.sample?L.realDate:L.sampleDate,'📆'):''}${offers}<div class="chips">${facilities}</div>${cards||(!offers&&!facilities?'<p>'+L.emptyComplaints+'</p>':'')}`,focus?focus.split('\n\n')[0]:s.overdue.length?L.overdue:L.complaints);
-}
-export async function navigate(key){
- if(key==='home')return home();
- if(key==='evening')return startEntry();
- if(key==='diary')return diary();
- if(key==='complaints')return complaints();
- return state.other?.(key);
-}
-export const actions={
- replay:()=>speak(state.prompt),back:()=>state.cfg.signedIn?home():welcome(),
- start:()=>{state.intent='home';consent('account')},demo:()=>{state.intent='home';consent('demo')},
- accept:async()=>{if(state.mode==='account' && state.accountPage)return state.accountPage();await api('demo','POST',{});state.cfg=await api('config');return navigate(state.intent)},
- tile:v=>{if(state.cfg.signedIn)return navigate(v);state.intent=v;consent('account')},
- settings:()=>navigate('settings'),typed:()=>parse(document.querySelector('#words').value),
- picture:()=>{state.entry=parseEntry('',today());state.pictureProblem=true;state.transcript='';field('dayFraction')},
- mic:()=>{stopAudio();document.querySelector('#micStatus').textContent=L.listening;recognize(t=>parse(t).catch(handle),why=>{
-  state.tries++;if(why==='unavailable'||state.tries>=2){actions.picture();speak(L.noMic+' '+L.dayPrompt)}
-  else entryPage(why==='quiet'?L.quiet:L.empty);
- })},
- pick,fieldDone:advance,correct:()=>show('correct',panel('✏️',L.change,choice('field',['dayFraction','payStatus','problems','date','payScope'].map(k=>[k,L[k],icon[k]]))),L.change),field,
- save:async()=>{await api('entries','POST',{...state.entry,confirmed:true,transcript:state.transcript,asOf:today()});chime();await diary();notify(L.saved);speak(L.saved+' '+state.prompt)},
- day:d=>{const r=state.rows.find(x=>x.work_date===d),ks=r?[...(r.confirmed?[fractionKey(r.day_fraction)]:['morning']),...(r.pay_status?[r.pay_status]:[]),...r.problems]:[];
-  const mismatch=r?.checkin_time&&r?.official===0;
-  show('day',panel('🗓️',dateLabel(d,true),`<div class="chips">${ks.map(chip).join('')||L.noEntry}</div>${mismatch?'<p>🚩 '+L.mismatch+' · '+L.simulated+'</p>':''}${btn('diary',L.diary,'🗓️')}`),[dateLabel(d),...ks.map(k=>L[k]),!r?L.noEntry:'',mismatch?L.mismatch+' '+L.simulated:''].filter(Boolean).join('। '))},
- diary, draft:v=>makeDraft('pay',v),facility:v=>makeDraft('facility',v),sample:()=>{state.sample=!state.sample;return complaints()},
- readDraft:v=>speak(state.complaints.find(c=>c.id===+v).body.split('\n\n')[0])
+export const app = document.querySelector('#app');
+const nav = document.querySelector('#tools');
+export const state = {
+  cfg: {},
+  screen: 'welcome',
+  prompt: '',
+  sample: false,
+  entry: null,
+  transcript: '',
+  tries: 0,
+  intent: 'home',
 };
-async function makeDraft(type,topic){await api('complaints','POST',{type,topic,asOf:today()});const c=(await api('complaints')).find(c=>c.type===type&&c.topic===topic);await complaints(c.body)}
-export function handle(e){notify(L[e.message]||L.server);if(e.message==='signin'){state.cfg.signedIn=false;welcome()}}
-document.addEventListener('click',async ev=>{
- const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
- b.disabled=true;try{await actions[b.dataset.act]?.(b.dataset.val)}catch(e){handle(e)}finally{b.disabled=false}
+export const esc = (v) =>
+  String(v ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+export const btn = (act, label, emoji = '', cls = '', val = '') =>
+  `<button type="button" data-act="${act}" data-val="${esc(val)}" class="${cls}">${emoji ? `<span class="glyph" aria-hidden="true">${emoji}</span>` : ''}${esc(label)}</button>`;
+export const choice = (act, options, selected = []) =>
+  `<div class="choice">${options.map(([value, label, emoji]) => btn(act, label, emoji, selected.includes(value) ? 'selected' : '', value)).join('')}</div>`;
+export const panel = (emoji, title, content) =>
+  `<section class="panel"><span class="face" aria-hidden="true">${emoji}</span><h1>${esc(title)}</h1>${content}</section>`;
+export const today = () => (state.sample ? shiftDate(state.cfg.today, 7) : state.cfg.today);
+export async function api(url, method = 'GET', data) {
+  const response = await fetch('/api/' + url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'server');
+  return result;
+}
+export const dated = (url) => url + '?asOf=' + today();
+let timer;
+export function notify(text) {
+  const el = document.querySelector('#notice');
+  el.textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => (el.textContent = ''), 4200);
+}
+export function show(name, html, prompt) {
+  state.leavingScreen?.();
+  stopAudio();
+  state.screen = name;
+  state.prompt = prompt;
+  nav.innerHTML =
+    (name !== 'welcome' && name !== 'home' ? btn('back', L.back) : '') +
+    (name === 'home' ? btn('settings', L.settings, '⚙', 'listen') : '') +
+    btn('replay', L.listen, '🔊', 'listen');
+  app.innerHTML = html;
+  document.querySelector('#foot').innerHTML =
+    `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;
+  voiceAvailability();
+  window.scrollTo(0, 0);
+  speak(prompt);
+}
+const keys = ['morning', 'evening', 'diary', 'complaints'];
+function voiceAvailability() {
+  const label = document.getElementById('voiceAvailability');
+  if (label) label.textContent = hindiVoice() || state.screen === 'evening' ? '' : L.noVoice;
+  const note = document.getElementById('voiceNote');
+  if (note) note.textContent = hindiVoice() ? '' : L.noVoice;
+}
+window.speechSynthesis?.addEventListener('voiceschanged', voiceAvailability);
+function tiles() {
+  return (
+    '<div class="tiles">' +
+    keys
+      .map(
+        (key) =>
+          `<button class="tile" data-act="tile" data-val="${key}"><span class="big" aria-hidden="true">${icon[key]}</span><strong>${L[key]}</strong><small>${L[key + 'Sub']}</small></button>`,
+      )
+      .join('') +
+    '</div>'
+  );
+}
+function art() {
+  return `<div class="art" aria-hidden="true"><span class="spark">✦</span><div class="book"><b>${L.page}</b>${[
+    ['☀️', L.sampleWork],
+    ['🪙', L.samplePay],
+    ['🌱', L.samplePlace],
+  ]
+    .map(([e, s]) => `<div><span>${e}</span>${s}<i>✓</i></div>`)
+    .join('')}</div><span class="wheat">🌾</span></div>`;
+}
+export function welcome() {
+  show(
+    'welcome',
+    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
+    L.intro,
+  );
+}
+function consent(mode) {
+  state.mode = mode;
+  show(
+    'consent',
+    panel(
+      '📗',
+      L.start,
+      `<p>${L.consent}</p>${mode === 'demo' ? '<p>' + L.demoConsent + '</p>' : ''}${btn('accept', L.accept, '✓', 'primary')}`,
+    ),
+    L.consent,
+  );
+}
+export function home() {
+  show(
+    'home',
+    `<section class="heroHome"><span class="overline">${state.cfg.demo ? L.sample : L.actual} · ${dateLabel(today(), true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p></section>${tiles()}`,
+    L.ready,
+  );
+}
+function startEntry() {
+  state.entry = null;
+  state.transcript = '';
+  state.tries = 0;
+  state.pictureProblem = false;
+  entryPage();
+}
+function entryPage(note = '') {
+  show(
+    'evening',
+    panel(
+      '🎙️',
+      L.ask,
+      `<div class="center">${btn('mic', '', '🎙️', 'primary mic')}<p id="micStatus">${note || L.say}</p></div><div class="actions">${btn('picture', L.pictures, '☀️')}</div><p class="note" id="voiceNote">${hindiVoice() ? '' : L.noVoice}</p><details><summary>${L.typed}</summary><textarea maxlength="2000" id="words" aria-label="${L.typed}" placeholder="${L.placeholder}"></textarea>${btn('typed', L.read, '🔊')}</details><details id="cloud"></details>`,
+    ),
+    note || L.ask,
+  );
+  state.addCloud?.().catch(handle);
+  app.querySelector('.mic').setAttribute('aria-label', L.say);
+}
+async function parse(text) {
+  if (!text.trim()) {
+    entryPage(L.empty);
+    return;
+  }
+  state.transcript = text;
+  state.entry = await api('parse', 'POST', { text, asOf: today() });
+  advance();
+}
+function advance() {
+  const e = state.entry;
+  if (e.dayFraction === null) return field('dayFraction');
+  if (e.dayFraction !== 0 && !e.payStatus) return field('payStatus');
+  if (state.pictureProblem) {
+    state.pictureProblem = false;
+    return field('problems');
+  }
+  review();
+}
+function field(key) {
+  const e = state.entry;
+  const options = {
+    dayFraction: ['full', 'half', 'off'],
+    payStatus: ['paid', 'unpaid'],
+    problems: ['water', 'shade', 'first_aid', 'far', 'none'],
+    date: ['when', 'yesterday', 'before'],
+    payScope: ['entry', 'lastWeek'],
+  };
+  const question =
+    { dayFraction: L.dayPrompt, payStatus: L.payPrompt, problems: L.problemPrompt }[key] || L[key];
+  state.field = key;
+  show(
+    'field',
+    panel(
+      icon[key],
+      question,
+      choice(
+        'pick',
+        options[key].map((k) => [k, L[k], icon[k] || '📆']),
+        key === 'problems' ? e.problems : [],
+      ) + (key === 'problems' ? btn('fieldDone', L.done, '✓', 'primary') : ''),
+    ),
+    question,
+  );
+}
+function pick(v) {
+  const e = state.entry;
+  if (state.field === 'problems') {
+    if (v === 'none') {
+      e.problems = [];
+      return advance();
+    }
+    e.problems = e.problems.includes(v) ? e.problems.filter((p) => p !== v) : [...e.problems, v];
+    return field('problems');
+  }
+  if (state.field === 'dayFraction') {
+    e.dayFraction = { full: 1, half: 0.5, off: 0 }[v];
+    if (!e.dayFraction && e.payScope === 'entry') e.payStatus = null;
+  } else if (state.field === 'date')
+    e.date = shiftDate(today(), { when: 0, yesterday: -1, before: -2 }[v]);
+  else e[state.field] = v;
+  advance();
+}
+const chip = (key) => `<span class="chip">${icon[key] || '📆'} ${L[key]}</span>`;
+function review() {
+  const e = state.entry,
+    keys = [
+      fractionKey(e.dayFraction),
+      ...(e.payStatus ? [e.payStatus] : []),
+      ...(e.payScope === 'lastWeek' ? ['lastWeek'] : []),
+      ...e.problems,
+    ];
+  const spoken = [dateLabel(e.date), ...keys.map((k) => L[k]), L.correct].join('। ');
+  show(
+    'review',
+    panel(
+      '📖',
+      L.correct,
+      `<p>${dateLabel(e.date, true)}</p><div class="chips">${keys.map(chip).join('')}</div>${e.payScope === 'lastWeek' ? '<p>' + L.lastWeekInfo + '</p>' : ''}<div class="actions">${btn('save', L.yes, '✓', 'primary')}${btn('correct', L.no, '✕', 'danger')}</div>`,
+    ),
+    spoken,
+  );
+}
+const four = ['days', 'due', 'received', 'pending'];
+function totalSpeech(s) {
+  return four.map((k) => L[k] + ' ' + num(s[k]) + (k === 'days' ? '' : ' ' + L.rs)).join('। ');
+}
+function stats(s) {
+  return (
+    '<div class="stats">' +
+    four
+      .map(
+        (k) =>
+          `<div class="stat"><span>${L[k]}</span><b>${k === 'days' ? '' : '₹'}${num(s[k])}</b><span aria-hidden="true" class="dots">${'●'.repeat(Math.min(6, Math.ceil(s[k] / (k === 'days' ? 1 : state.cfg.rate))))}</span></div>`,
+      )
+      .join('') +
+    '</div>'
+  );
+}
+export async function diary() {
+  const [rows, s] = await Promise.all([api(dated('diary')), api(dated('summary'))]);
+  state.rows = rows;
+  const cells = Array.from({ length: 30 }, (_, i) => {
+    const date = shiftDate(today(), -29 + i),
+      row = rows.find((r) => r.work_date === date);
+    const mark = row?.confirmed ? icon[fractionKey(row.day_fraction)] : row ? '🌅' : '·';
+    const extra = row
+      ? [
+          icon[row.pay_status],
+          ...row.problems.map((p) => icon[p]),
+          row.checkin_time && row.official === 0 ? '🚩' : '',
+        ]
+          .filter(Boolean)
+          .join('')
+      : '';
+    return `<button data-act="day" data-val="${date}" class="${row ? '' : 'blank'}" aria-label="${dateLabel(date)} ${row ? L.diary : L.noEntry}"><small>${dateLabel(date)}</small><b>${mark} ${extra}</b></button>`;
+  }).join('');
+  show(
+    'diary',
+    `<h1>${L.diary}</h1><section class="card"><h2>${L.allTotals}</h2>${stats(s)}${s.overdue.length ? overdue(s.overdue[0]) : ''}</section><section class="card"><h2>${L.last30}</h2><div class="calendar">${cells}</div></section>`,
+    totalSpeech(s),
+  );
+}
+function overdue(w) {
+  return `<div class="alert"><strong>🪙 ${L.overdue}</strong><p>${dateLabel(w.start)} – ${dateLabel(w.end)} · ₹${num(w.pending)}</p>${btn('draft', L.create, '✏️', 'primary', w.start)}</div>`;
+}
+export async function complaints(focus) {
+  const [list, s, rows] = await Promise.all([
+    api('complaints'),
+    api(dated('summary')),
+    api(dated('diary')),
+  ]);
+  state.complaints = list;
+  const offers = s.overdue
+    .filter((w) => !list.some((c) => c.type === 'pay' && c.topic === w.start))
+    .map(overdue)
+    .join('');
+  const facilities = [...new Set(rows.flatMap((r) => r.problems))]
+    .filter((p) => !list.some((c) => c.type === 'facility' && c.topic === p))
+    .map((p) => btn('facility', L[p] + ' · ' + L.create, icon[p], '', p))
+    .join('');
+  const cards = list
+    .map(
+      (c) =>
+        `<article class="card"><span class="chip">${icon[c.status]} ${L[c.status]}</span><h2>${L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft', L.listen, '🔊', '', c.id)}${state.complaintButtons?.(c) || ''}</div></article>`,
+    )
+    .join('');
+  show(
+    'complaints',
+    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}${offers}<div class="chips">${facilities}</div>${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}`,
+    focus ? focus.split('\n\n')[0] : s.overdue.length ? L.overdue : L.complaints,
+  );
+}
+export async function navigate(key) {
+  if (key === 'home') return home();
+  if (key === 'evening') return startEntry();
+  if (key === 'diary') return diary();
+  if (key === 'complaints') return complaints();
+  return state.other?.(key);
+}
+export const actions = {
+  replay: () => speak(state.prompt),
+  back: () => (state.cfg.signedIn ? home() : welcome()),
+  start: () => {
+    state.intent = 'home';
+    consent('account');
+  },
+  demo: () => {
+    state.intent = 'home';
+    consent('demo');
+  },
+  accept: async () => {
+    if (state.mode === 'account' && state.accountPage) return state.accountPage();
+    await api('demo', 'POST', {});
+    state.cfg = await api('config');
+    return navigate(state.intent);
+  },
+  tile: (v) => {
+    if (state.cfg.signedIn) return navigate(v);
+    state.intent = v;
+    consent('account');
+  },
+  settings: () => navigate('settings'),
+  typed: () => parse(document.querySelector('#words').value),
+  picture: () => {
+    state.entry = parseEntry('', today());
+    state.pictureProblem = true;
+    state.transcript = '';
+    field('dayFraction');
+  },
+  mic: () => {
+    stopAudio();
+    document.querySelector('#micStatus').textContent = L.listening;
+    recognize(
+      (t) => parse(t).catch(handle),
+      (why) => {
+        state.tries++;
+        if (why === 'unavailable' || state.tries >= 2) {
+          actions.picture();
+          speak(L.noMic + ' ' + L.dayPrompt);
+        } else entryPage(why === 'quiet' ? L.quiet : L.empty);
+      },
+    );
+  },
+  pick,
+  fieldDone: advance,
+  correct: () =>
+    show(
+      'correct',
+      panel(
+        '✏️',
+        L.change,
+        choice(
+          'field',
+          ['dayFraction', 'payStatus', 'problems', 'date', 'payScope'].map((k) => [
+            k,
+            L[k],
+            icon[k],
+          ]),
+        ),
+      ),
+      L.change,
+    ),
+  field,
+  save: async () => {
+    await api('entries', 'POST', {
+      ...state.entry,
+      confirmed: true,
+      transcript: state.transcript,
+      asOf: today(),
+    });
+    chime();
+    await diary();
+    notify(L.saved);
+    speak(L.saved + ' ' + state.prompt);
+  },
+  day: (d) => {
+    const r = state.rows.find((x) => x.work_date === d),
+      ks = r
+        ? [
+            ...(r.confirmed ? [fractionKey(r.day_fraction)] : ['morning']),
+            ...(r.pay_status ? [r.pay_status] : []),
+            ...r.problems,
+          ]
+        : [];
+    const mismatch = r?.checkin_time && r?.official === 0;
+    show(
+      'day',
+      panel(
+        '🗓️',
+        dateLabel(d, true),
+        `<div class="chips">${ks.map(chip).join('') || L.noEntry}</div>${mismatch ? '<p>🚩 ' + L.mismatch + ' · ' + L.simulated + '</p>' : ''}${btn('diary', L.diary, '🗓️')}`,
+      ),
+      [
+        dateLabel(d),
+        ...ks.map((k) => L[k]),
+        !r ? L.noEntry : '',
+        mismatch ? L.mismatch + ' ' + L.simulated : '',
+      ]
+        .filter(Boolean)
+        .join('। '),
+    );
+  },
+  diary,
+  draft: (v) => makeDraft('pay', v),
+  facility: (v) => makeDraft('facility', v),
+  sample: () => {
+    state.sample = !state.sample;
+    return complaints();
+  },
+  readDraft: (v) => speak(state.complaints.find((c) => c.id === +v).body.split('\n\n')[0]),
+};
+async function makeDraft(type, topic) {
+  await api('complaints', 'POST', { type, topic, asOf: today() });
+  const c = (await api('complaints')).find((c) => c.type === type && c.topic === topic);
+  await complaints(c.body);
+}
+export function handle(e) {
+  notify(L[e.message] || L.server);
+  if (e.message === 'signin') {
+    state.cfg.signedIn = false;
+    welcome();
+  }
+}
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  b.disabled = true;
+  try {
+    await actions[b.dataset.act]?.(b.dataset.val);
+  } catch (e) {
+    handle(e);
+  } finally {
+    b.disabled = false;
+  }
 });
-document.querySelector('#brand').textContent=L.brand;document.querySelector('#latin').textContent=L.latin;
-export async function boot(){state.cfg=await api('config');state.cfg.signedIn?home():welcome()}
-import('./accounts.js').then(boot).catch(handle);
+document.querySelector('#brand').textContent = L.brand;
+document.querySelector('#latin').textContent = L.latin;
+export async function boot() {
+  state.cfg = await api('config');
+  state.cfg.signedIn ? home() : welcome();
+}
+state.parseText = parse;
+state.applyEntry = (entry, text) => {
+  state.entry = entry;
+  state.transcript = text;
+  advance();
+};
+function offline() {
+  show(
+    'offline',
+    panel('📗', L.brand, '<p>' + L.offline + '</p>' + btn('retry', L.retry)),
+    L.offline,
+  );
+}
+actions.retry = () => boot().catch(offline);
+Promise.all([import('./accounts.js'), import('./polish.js')])
+  .then(boot)
+  .catch(offline);

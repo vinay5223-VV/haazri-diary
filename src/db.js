@@ -1,10 +1,10 @@
 import Database from 'better-sqlite3';
-import {mkdirSync} from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 export const directory = path.resolve(process.env.DATA_DIR || 'data');
-mkdirSync(directory,{recursive:true});
-export const db = new Database(path.join(directory,'diary.sqlite'));
+mkdirSync(directory, { recursive: true });
+export const db = new Database(path.join(directory, 'diary.sqlite'));
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 db.exec(`

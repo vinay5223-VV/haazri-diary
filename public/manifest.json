@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "HAAZRI DIARY",
+  "short_name": "हाज़िरी डायरी",
+  "lang": "hi-IN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f7ef",
+  "theme_color": "#165640",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23165640'/%3E%3Ctext x='96' y='137' text-anchor='middle' font-size='118'%3E%F0%9F%93%97%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

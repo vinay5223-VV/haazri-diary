@@ -1,7 +1,21 @@
-import { L, icon, num, dateLabel, fractionKey } from './i18n.js';
-import { speak, stopAudio, recognize, chime, hindiVoice } from './speech.js';
+import {
+  L,
+  language,
+  selectLanguage,
+  initialLanguage,
+  icon,
+  num,
+  dateLabel,
+  fractionKey,
+} from './i18n.js';
+import { speak, stopAudio, recognize, chime, activeVoice } from './speech.js';
 import { shiftDate, parseEntry } from '/shared/parser.js';
 
+let preference;
+try {
+  preference = localStorage.getItem('haazri-language');
+} catch {}
+selectLanguage(initialLanguage(preference, navigator.language));
 export const app = document.querySelector('#app');
 const nav = document.querySelector('#tools');
 export const state = {
@@ -29,7 +43,7 @@ export const today = () => (state.sample ? shiftDate(state.cfg.today, 7) : state
 export async function api(url, method = 'GET', data) {
   const response = await fetch('/api/' + url, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Diary-Language': language },
     body: data === undefined ? undefined : JSON.stringify(data),
   });
   const result = await response.json();
@@ -49,10 +63,35 @@ export function show(name, html, prompt) {
   stopAudio();
   state.screen = name;
   state.prompt = prompt;
+  document.documentElement.lang = language;
+  document.querySelector('#brand').textContent = L.brand;
+  document.querySelector('#latin').textContent = language === 'hi' ? L.latin : '';
+  document.body.dataset.screen = name;
+  const bar = document.querySelector('#sections');
+  bar.setAttribute('aria-label', L.navigation);
+  const active =
+    {
+      field: 'evening',
+      correct: 'evening',
+      review: 'evening',
+      day: 'diary',
+      checked: 'morning',
+      follow: 'complaints',
+    }[name] || name;
+  bar.innerHTML = keys
+    .map(
+      (k) =>
+        `<button data-act="tile" data-val="${k}" ${active === k ? 'aria-current="page"' : ''}><span aria-hidden="true">${icon[k]}</span>${L[k]}</button>`,
+    )
+    .join('');
   nav.innerHTML =
     (name !== 'welcome' && name !== 'home' ? btn('back', L.back) : '') +
     (name === 'home' ? btn('settings', L.settings, '⚙', 'listen') : '') +
-    btn('replay', L.listen, '🔊', 'listen');
+    btn('replay', L.listen, '🔊', 'listen') +
+    btn('language', L.toggle, '', 'language');
+  nav
+    .querySelector('[data-act=language]')
+    .setAttribute('aria-label', L.language + ' · ' + L.toggle);
   app.innerHTML = html;
   document.querySelector('#foot').innerHTML =
     `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;
@@ -63,9 +102,9 @@ export function show(name, html, prompt) {
 const keys = ['morning', 'evening', 'diary', 'complaints'];
 function voiceAvailability() {
   const label = document.getElementById('voiceAvailability');
-  if (label) label.textContent = hindiVoice() || state.screen === 'evening' ? '' : L.noVoice;
+  if (label) label.textContent = activeVoice() || state.screen === 'evening' ? '' : L.noVoice;
   const note = document.getElementById('voiceNote');
-  if (note) note.textContent = hindiVoice() ? '' : L.noVoice;
+  if (note) note.textContent = activeVoice() ? '' : L.noVoice;
 }
 window.speechSynthesis?.addEventListener('voiceschanged', voiceAvailability);
 function tiles() {
@@ -128,7 +167,7 @@ function entryPage(note = '') {
     panel(
       '🎙️',
       L.ask,
-      `<div class="center">${btn('mic', '', '🎙️', 'primary mic')}<p id="micStatus">${note || L.say}</p></div><div class="actions">${btn('picture', L.pictures, '☀️')}</div><p class="note" id="voiceNote">${hindiVoice() ? '' : L.noVoice}</p><details><summary>${L.typed}</summary><textarea maxlength="2000" id="words" aria-label="${L.typed}" placeholder="${L.placeholder}"></textarea>${btn('typed', L.read, '🔊')}</details><details id="cloud"></details>`,
+      `<div class="center">${btn('mic', '', '🎙️', 'primary mic')}<p id="micStatus">${note || L.say}</p></div><div class="actions">${btn('picture', L.pictures, '☀️')}</div><p class="note" id="voiceNote">${activeVoice() ? '' : L.noVoice}</p><div class="typeBox"><label for="words">${L.typed}</label><textarea maxlength="2000" id="words" aria-label="${L.typed}" placeholder="${L.placeholder}"></textarea>${btn('typed', L.read, '🔊')}</div><details id="cloud"></details>`,
     ),
     note || L.ask,
   );
@@ -207,7 +246,7 @@ function review() {
       ...(e.payScope === 'lastWeek' ? ['lastWeek'] : []),
       ...e.problems,
     ];
-  const spoken = [dateLabel(e.date), ...keys.map((k) => L[k]), L.correct].join('। ');
+  const spoken = [dateLabel(e.date), ...keys.map((k) => L[k]), L.correct].join(L.speechBreak);
   show(
     'review',
     panel(
@@ -220,7 +259,9 @@ function review() {
 }
 const four = ['days', 'due', 'received', 'pending'];
 function totalSpeech(s) {
-  return four.map((k) => L[k] + ' ' + num(s[k]) + (k === 'days' ? '' : ' ' + L.rs)).join('। ');
+  return four
+    .map((k) => L[k] + ' ' + num(s[k]) + (k === 'days' ? '' : ' ' + L.rs))
+    .join(L.speechBreak);
 }
 function stats(s) {
   return (
@@ -254,7 +295,7 @@ export async function diary() {
   }).join('');
   show(
     'diary',
-    `<h1>${L.diary}</h1><section class="card"><h2>${L.allTotals}</h2>${stats(s)}${s.overdue.length ? overdue(s.overdue[0]) : ''}</section><section class="card"><h2>${L.last30}</h2><div class="calendar">${cells}</div></section>`,
+    `<h1>${L.diary}</h1><div class="ledger"><section class="card"><h2>${L.allTotals}</h2>${stats(s)}${s.overdue.length ? overdue(s.overdue[0]) : ''}</section><section class="card"><h2>${L.last30}</h2><div class="calendar">${cells}</div></section></div>`,
     totalSpeech(s),
   );
 }
@@ -284,7 +325,7 @@ export async function complaints(focus) {
     .join('');
   show(
     'complaints',
-    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}${offers}<div class="chips">${facilities}</div>${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}`,
+    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}${offers}<div class="chips">${facilities}</div><div class="complaintGrid">${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}</div>`,
     focus ? focus.split('\n\n')[0] : s.overdue.length ? L.overdue : L.complaints,
   );
 }
@@ -297,6 +338,7 @@ export async function navigate(key) {
 }
 export const actions = {
   replay: () => speak(state.prompt),
+  language: switchLanguage,
   back: () => (state.cfg.signedIn ? home() : welcome()),
   start: () => {
     state.intent = 'home';
@@ -372,6 +414,7 @@ export const actions = {
     speak(L.saved + ' ' + state.prompt);
   },
   day: (d) => {
+    state.selectedDate = d;
     const r = state.rows.find((x) => x.work_date === d),
       ks = r
         ? [
@@ -395,7 +438,7 @@ export const actions = {
         mismatch ? L.mismatch + ' ' + L.simulated : '',
       ]
         .filter(Boolean)
-        .join('। '),
+        .join(L.speechBreak),
     );
   },
   diary,
@@ -443,6 +486,34 @@ state.applyEntry = (entry, text) => {
   state.transcript = text;
   advance();
 };
+async function switchLanguage() {
+  const typed = document.querySelector('#words')?.value;
+  const extra = document.querySelector('#cloud')?.open;
+  selectLanguage(language === 'hi' ? 'en' : 'hi');
+  try {
+    localStorage.setItem('haazri-language', language);
+  } catch {}
+  document.querySelector('#notice').textContent = '';
+  const views = {
+    welcome,
+    home,
+    consent: () => consent(state.mode),
+    evening: () => entryPage(),
+    field: () => field(state.field),
+    correct: actions.correct,
+    review,
+    diary,
+    day: () => actions.day(state.selectedDate),
+    complaints: () => complaints(),
+    offline,
+  };
+  await (views[state.screen] || (() => state.refreshAccount?.(state.screen)))();
+  if (typed !== undefined && document.querySelector('#words')) {
+    document.querySelector('#words').value = typed;
+    document.querySelector('#cloud').open = extra;
+  }
+  document.querySelector('[data-act=language]')?.focus({ preventScroll: true });
+}
 function offline() {
   show(
     'offline',

@@ -4,7 +4,7 @@ import { identity, session, requireAccount } from './auth.js';
 import { newDemo } from './seed.js';
 import { parseEntry, indiaToday, shiftDate } from '../shared/parser.js';
 import { weekOf, summarize } from './calc.js';
-import { complaintBody } from '../public/i18n.js';
+import { complaintBody, en } from '../public/i18n.js';
 
 export const api = express.Router();
 api.use(identity);
@@ -114,16 +114,25 @@ api.get('/complaints', requireAccount, (req, res) =>
   res.json(
     db
       .prepare(
-        'SELECT id,type,body,status,created_at,shared_at,topic FROM complaints WHERE account_id=? ORDER BY id DESC',
+        'SELECT id,type,body,body_en,status,created_at,shared_at,topic FROM complaints WHERE account_id=? ORDER BY id DESC',
       )
-      .all(req.account.id),
+      .all(req.account.id)
+      .map(({ body, body_en, ...row }) => {
+        const official = body.split('\n\n').slice(1).join('\n\n');
+        const english = body_en || en.legacyRequest + '\n\n' + official;
+        return {
+          ...row,
+          body: req.get('X-Diary-Language') === 'en' ? english : body,
+          translations: { hi: body, en: english },
+        };
+      }),
   ),
 );
 api.post('/complaints', requireAccount, (req, res) => {
   const { type, topic } = req.body,
     asOf = clock(req),
     entries = rows(req.account.id);
-  let dates, body;
+  let dates, body, english;
   if (type === 'pay') {
     const week = summarize(entries, req.account.daily_rate, asOf).overdue.find(
       (w) => w.start === topic,
@@ -131,15 +140,17 @@ api.post('/complaints', requireAccount, (req, res) => {
     if (!week) fail('noWeek');
     dates = week.dates;
     body = complaintBody(week);
+    english = complaintBody(week, null, null, 'en');
   } else if (type === 'facility') {
     dates = entries
       .filter((e) => e.work_date <= asOf && e.problems.includes(topic))
       .map((e) => e.work_date);
     if (!dates.length) fail();
     body = complaintBody(null, topic, dates);
+    english = complaintBody(null, topic, dates, 'en');
   } else fail();
   db.prepare(
-    'INSERT OR IGNORE INTO complaints(account_id,type,topic,body,dates,created_at) VALUES(?,?,?,?,?,?)',
-  ).run(req.account.id, type, topic, body, JSON.stringify(dates), asOf);
+    'INSERT OR IGNORE INTO complaints(account_id,type,topic,body,body_en,dates,created_at) VALUES(?,?,?,?,?,?,?)',
+  ).run(req.account.id, type, topic, body, english, JSON.stringify(dates), asOf);
   res.json({ ok: true });
 });

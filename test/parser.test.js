@@ -40,3 +40,28 @@ test('later pay scope supersedes an earlier week reference', () => {
   assert.equal(entry.payScope, 'entry');
   assert.equal(entry.payStatus, 'paid');
 });
+
+const englishCases = [
+  [
+    "Worked today, full day, no, half day. No water. Last week's pay was not paid.",
+    { dayFraction: 0.5, payStatus: 'unpaid', payScope: 'lastWeek', problems: ['water'] },
+  ],
+  ['day before yesterday, full day', { date: '2026-11-27' }],
+  ['day before yesterday, no, yesterday', { date: '2026-11-28' }],
+  ['yesterday, today', { date: today }],
+  ['did not work', { dayFraction: 0 }],
+  ['day off', { dayFraction: 0 }],
+  ['no work', { dayFraction: 0 }],
+  ['got paid, no, payment not received', { payStatus: 'unpaid' }],
+  ['payment received', { payStatus: 'paid' }],
+  ['was not paid', { payStatus: 'unpaid' }],
+  [
+    'आधा दिन no shade no first aid too far',
+    { dayFraction: 0.5, problems: ['shade', 'first_aid', 'far'] },
+  ],
+];
+for (const [sentence, expected] of englishCases)
+  test(sentence, () => {
+    const parsed = parseEntry(sentence, today);
+    for (const [key, value] of Object.entries(expected)) assert.deepEqual(parsed[key], value);
+  });

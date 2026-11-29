@@ -34,46 +34,52 @@ function last(text, rules, initial) {
   return value;
 }
 export function parseEntry(input, today = indiaToday()) {
-  const t = normalized(input);
+  const t = normalized(input).replace(/\bday before yesterday\b/g, 'day_before_yesterday');
   const dayFraction = last(
     t,
     [
-      ['(?:poora|pura|पूरा|पुरा) (?:din|दिन)', 1],
-      ['(?:aadha|adha|आधा) (?:din|दिन)', 0.5],
-      ['kaam nah[ií]n? kiya|काम नहीं किया|chhutti|छुट्टी', 0],
+      ['full day|(?:poora|pura|पूरा|पुरा) (?:din|दिन)', 1],
+      ['half day|(?:aadha|adha|आधा) (?:din|दिन)', 0.5],
+      ['did not work|no work|day off|kaam nah[ií]n? kiya|काम नहीं किया|chhutti|छुट्टी', 0],
     ],
     null,
   );
   const offset = last(
     t,
     [
-      ['aaj|आज', 0],
-      ['kal|कल', -1],
-      ['parson|परसों', -2],
+      ['today|aaj|आज', 0],
+      ['yesterday|kal|कल', -1],
+      ['day_before_yesterday|parson|परसों', -2],
     ],
     0,
   );
   const payStatus = last(
     t,
     [
-      ['(?:paisa|paise) nahi[n]? (?:aaya|aya|mila)|पैसा नहीं (?:आया|मिला)', 'unpaid'],
-      ['(?:paisa|paise) (?:aa gaya|a gaya|mil gaya)|पैसा (?:आ गया|मिल गया)', 'paid'],
+      [
+        'not paid|payment not received|(?:paisa|paise) nahi[n]? (?:aaya|aya|mila)|पैसा नहीं (?:आया|मिला)',
+        'unpaid',
+      ],
+      [
+        'got paid|payment received|(?:paisa|paise) (?:aa gaya|a gaya|mil gaya)|पैसा (?:आ गया|मिल गया)',
+        'paid',
+      ],
     ],
     null,
   );
   const payScope = last(
     t,
     [
-      ['pichh?le hafte|पिछले हफ़?्?ते', 'lastWeek'],
-      ['aaj ka paisa|is din ka paisa|आज का पैसा|इस दिन का पैसा', 'entry'],
+      ['last week|pichh?le hafte|पिछले हफ़?्?ते', 'lastWeek'],
+      ['today s pay|this day s pay|aaj ka paisa|is din ka paisa|आज का पैसा|इस दिन का पैसा', 'entry'],
     ],
     'entry',
   );
   const problems = Object.entries({
-    water: /paani nahi|pani nahi|पानी नहीं/u,
-    shade: /chh?aya nahi|छाया नहीं/u,
-    first_aid: /first aid nahi|dawa nahi|दवा नहीं/u,
-    far: /(?:^| )(?:door|दूर|\d+ *(?:km|किमी|किलोमीटर))(?: |$)/u,
+    water: /\bno water\b|paani nahi|pani nahi|पानी नहीं/u,
+    shade: /\bno shade\b|chh?aya nahi|छाया नहीं/u,
+    first_aid: /\bno first aid\b|first aid nahi|dawa nahi|दवा नहीं/u,
+    far: /(?:^| )(?:too far|door|दूर|\d+ *(?:km|किमी|किलोमीटर))(?: |$)/u,
   })
     .filter(([, pattern]) => pattern.test(t))
     .map(([key]) => key);

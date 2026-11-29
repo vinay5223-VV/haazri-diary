@@ -1,3 +1,4 @@
+import { language, locale } from './i18n.js';
 let active,
   sequence = 0,
   unlocked = false;
@@ -15,8 +16,13 @@ document.addEventListener(
   },
   { capture: true },
 );
-export const hindiVoice = () =>
-  window.speechSynthesis?.getVoices().find((v) => /^hi(?:-|_|$)/i.test(v.lang));
+export function activeVoice() {
+  const voices = window.speechSynthesis?.getVoices() || [];
+  return (
+    voices.find((v) => v.lang.toLowerCase() === locale().toLowerCase()) ||
+    voices.find((v) => v.lang.split(/[-_]/)[0].toLowerCase() === language)
+  );
+}
 export function stopAudio() {
   sequence++;
   window.speechSynthesis?.cancel();
@@ -30,7 +36,7 @@ export function stopAudio() {
 }
 export function speak(text) {
   stopAudio();
-  const voice = hindiVoice();
+  const voice = activeVoice();
   if (!unlocked || !voice || !text) return;
   const token = sequence;
   const parts = String(text)
@@ -46,7 +52,7 @@ export function speak(text) {
     if (token !== sequence || !parts.length) return;
     const u = new SpeechSynthesisUtterance(parts.shift());
     u.voice = voice;
-    u.lang = 'hi-IN';
+    u.lang = locale();
     u.rate = 0.92;
     u.onend = next;
     speechSynthesis.speak(u);
@@ -62,7 +68,7 @@ export function recognize(result, failure) {
   }
   const rec = new Engine();
   active = rec;
-  rec.lang = 'hi-IN';
+  rec.lang = locale();
   rec.interimResults = false;
   rec.continuous = false;
   let settled = false;

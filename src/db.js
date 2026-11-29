@@ -26,3 +26,7 @@ db.exec(`
  account_id TEXT REFERENCES accounts ON DELETE CASCADE, work_date TEXT, present INTEGER,
  PRIMARY KEY(account_id,work_date));
 `);
+
+if (!db.pragma('table_info(complaints)').some((column) => column.name === 'body_en')) {
+  db.exec('ALTER TABLE complaints ADD COLUMN body_en TEXT');
+}

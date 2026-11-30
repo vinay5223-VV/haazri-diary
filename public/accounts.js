@@ -20,6 +20,7 @@ import {
 import { speak, recognize, chime } from './speech.js';
 import { matchPictureSpeech, matchYesNo, pictureNames } from '/shared/picture-matcher.js';
 import { matchConfirmation, matchHomeIntent, matchMorningIntent } from '/shared/voice-matcher.js';
+import { createIdleLogout } from '/shared/idle-session.js';
 let flow = {},
   rate = 300,
   meter;
@@ -49,6 +50,11 @@ function showWorksitePicker(prompt = L.site) {
 }
 actions.accountMode = (mode) => {
   flow = { mode };
+  if (state.sharedPhone) {
+    let remembered;
+    try { remembered = localStorage.getItem('haazri-shared-site'); } catch {}
+    if (remembered) return actions.site(remembered);
+  }
   showWorksitePicker();
 };
 function showSymbolPicker(prompt = L.symbol) {
@@ -67,6 +73,7 @@ function showSymbolPicker(prompt = L.symbol) {
 }
 actions.site = async (v) => {
   flow.worksite = +v;
+  if (state.sharedPhone) try { localStorage.setItem('haazri-shared-site', String(v)); } catch {}
   const list = await api('symbols?worksite=' + v + '&mode=' + flow.mode);
   flow.symbolOptions = list;
   showSymbolPicker(list.length ? L.symbol : L.noSymbols);
@@ -246,6 +253,8 @@ actions.pin = async (v) => {
   }
   flow = {};
   state.cfg = await api('config');
+  state.sharedAuthenticated = state.sharedPhone;
+  if (state.sharedAuthenticated) resetSharedIdleTimer();
   state.sample = false;
   await navigate(state.intent);
   speakAndListen(name + L.speechBreak + state.prompt);
@@ -282,6 +291,7 @@ actions.setRate = async () => {
   speakAndListen(L.rateSaved);
 };
 async function logout() {
+  if (state.sharedAuthenticated && state.sharedLogout) return state.sharedLogout();
   await api('logout', 'POST', {});
   state.cfg = await api('config');
   state.sample = false;
@@ -324,13 +334,32 @@ state.other = (key) => {
 };
 actions.checkin = async () => {
   await api('checkin', 'POST', { asOf: today() });
+  if (state.sharedAuthenticated && state.sharedLogout) return state.sharedLogout();
   chime();
   showChecked();
 };
 actions.holiday = async () => {
   await api('checkin', 'POST', { asOf: today(), holiday: true });
+  if (state.sharedAuthenticated && state.sharedLogout) return state.sharedLogout();
   chime();
   show('checked', panel('🌴', L.holidaySaved, `<p>${L.holidaySaved}</p>${btn('diary', L.diary, '📔', 'primary')}`), L.holidaySaved);
+};
+const sharedIdle = createIdleLogout(() => state.sharedLogout?.());
+function resetSharedIdleTimer() {
+  if (state.sharedAuthenticated) sharedIdle.reset();
+  else sharedIdle.cancel();
+}
+for (const event of ['pointerdown', 'keydown', 'touchstart'])
+  document.addEventListener(event, resetSharedIdleTimer, { passive: true });
+state.sharedLogout = async () => {
+  sharedIdle.cancel();
+  await api('logout', 'POST', {});
+  state.sharedAuthenticated = false;
+  state.cfg = await api('config');
+  state.sample = false;
+  state.intent = 'home';
+  welcome();
+  speakAndListen(L.nextWorker);
 };
 state.voiceRoutes = {
   ...state.voiceRoutes,

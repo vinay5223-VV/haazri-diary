@@ -36,9 +36,12 @@ export const state = {
   replayGreeting: false,
   handsFree: false,
   autoListenRetries: 0,
+  sharedPhone: false,
+  sharedAuthenticated: false,
 };
 try {
   state.handsFree = localStorage.getItem('haazri-hands-free') === 'yes';
+  state.sharedPhone = localStorage.getItem('haazri-phone-mode') === 'shared';
 } catch {}
 export const esc = (v) =>
   String(v ?? '').replace(
@@ -210,6 +213,13 @@ function languageStart() {
     `<section class="languageStart"><span class="overline">${L.brand}</span><h1>${L.languagePrompt}</h1><div class="languageChoices">${btn('chooseLanguage', L.languageHindi, '🔊', 'languageChoice', 'hi')}${btn('chooseLanguage', L.languageEnglish, '🔊', 'languageChoice', 'en')}</div><p class="note">${L.languageGreetingHint}</p></section>`,
     L.languagePrompt,
     true,
+  );
+}
+function phoneMode() {
+  show(
+    'phoneMode',
+    `<section class="languageStart"><span class="overline">${L.phoneModeTitle}</span><div class="languageChoices">${btn('phoneMode', L.myPhone, '📱', 'languageChoice', 'own')}${btn('phoneMode', L.sharedPhoneLabel, '👥', 'languageChoice', 'shared')}</div></section>`,
+    L.phoneModeTitle,
   );
 }
 function consent(mode) {
@@ -472,6 +482,11 @@ export const actions = {
       localStorage.setItem('haazri-language', language);
     } catch {}
     enableHandsFree();
+    phoneMode();
+  },
+  phoneMode: (mode) => {
+    state.sharedPhone = mode === 'shared';
+    try { localStorage.setItem('haazri-phone-mode', state.sharedPhone ? 'shared' : 'own'); } catch {}
     welcome();
   },
   howListen: () => speakAndListen(L.howNarration),
@@ -548,6 +563,7 @@ export const actions = {
       transcript: state.transcript,
       asOf: today(),
     });
+    if (state.sharedAuthenticated && state.sharedLogout) return state.sharedLogout();
     chime();
     state.editingDate = false;
     await diary();
@@ -606,6 +622,12 @@ export const actions = {
   readDraft: (v) => speak(state.complaints.find((c) => c.id === +v).body.split('\n\n')[0]),
 };
 state.voiceRoutes = {
+  phoneMode: (transcript) => {
+    if (/saajha|shared|साझा/i.test(transcript)) actions.phoneMode('shared');
+    else if (/mera phone|my phone|मेरा फोन/i.test(transcript)) actions.phoneMode('own');
+    else return false;
+    return true;
+  },
   welcome: (transcript) => {
     const intent = matchStartIntent(transcript);
     if (!intent) return false;

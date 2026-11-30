@@ -448,12 +448,12 @@ export async function complaints(focus) {
   const cards = list
     .map(
       (c) =>
-        `<article class="card"><span class="chip">${icon[c.status]} ${L[c.status]}</span><h2>${L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft', L.listen, '🔊', '', c.id)}${state.complaintButtons?.(c) || ''}</div></article>`,
+        `<article class="card"><span class="chip">${icon[c.status]} ${L[c.status]}</span><h2>${c.type === 'voice' ? L.voiceComplaint : L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft', L.listen, '🔊', '', c.id)}${state.complaintButtons?.(c) || ''}</div></article>`,
     )
     .join('');
   show(
     'complaints',
-    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}${offers}<div class="chips">${facilities}</div><div class="complaintGrid">${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}</div>`,
+    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}<section class="card complaintComposer"><h2>${L.complaintDraft}</h2><label class="srOnly" for="complaintText">${L.complaintPlaceholder}</label><textarea id="complaintText" maxlength="5000" placeholder="${esc(L.complaintPlaceholder)}">${esc(list.find((c) => c.type === 'voice')?.body || '')}</textarea><div class="actions">${btn('complaintMic', L.complaintMic, '🎙️', 'primary')}${btn('saveComplaintDraft', L.saveDraft, '💾')}${btn('clearComplaintDraft', L.clearDraft, '✕')}</div><small id="draftStatus" aria-live="polite"></small></section>${offers}<div class="chips">${facilities}</div><div class="complaintGrid">${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}</div>`,
     focus ? focus.split('\n\n')[0] : s.overdue.length ? L.overdue : L.complaints,
   );
 }
@@ -626,6 +626,23 @@ state.voiceRoutes = {
     const intent = matchHomeIntent(transcript);
     if (!intent) return false;
     navigate(intent).catch(handle);
+    return true;
+  },
+  complaints: (transcript) => {
+    const sent = /शिकायत भेज दी|shikayat bhej di|complaint sent/i.test(transcript);
+    const draft = state.complaints?.find((c) => c.type === 'voice' && c.status === 'draft');
+    if (sent && draft) {
+      actions.sent(draft.id).catch(handle);
+      return true;
+    }
+    const intent = matchHomeIntent(transcript);
+    if (intent && intent !== 'complaints') navigate(intent).catch(handle);
+    else {
+      const input = app.querySelector('#complaintText');
+      if (!input || !transcript.trim()) return false;
+      input.value = [input.value.trim(), transcript.trim()].filter(Boolean).join(' ');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
     return true;
   },
 };

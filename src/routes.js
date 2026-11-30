@@ -165,3 +165,18 @@ api.post('/complaints', requireAccount, (req, res) => {
   ).run(req.account.id, type, topic, body, english, JSON.stringify(dates), asOf);
   res.json({ ok: true });
 });
+api.post('/complaints/draft', requireAccount, (req, res) => {
+  const body = String(req.body.text || '').trim().slice(0, 5000);
+  if (!body) fail('invalid');
+  const asOf = clock(req);
+  db.prepare(
+    `INSERT INTO complaints(account_id,type,topic,body,body_en,dates,created_at)
+     VALUES(?,'voice','worker-note',?,?, '[]',?)
+     ON CONFLICT(account_id,type,topic) DO UPDATE SET body=excluded.body,body_en=excluded.body_en`,
+  ).run(req.account.id, body, body, asOf);
+  res.json({ ok: true });
+});
+api.delete('/complaints/draft', requireAccount, (req, res) => {
+  db.prepare("DELETE FROM complaints WHERE account_id=? AND type='voice' AND topic='worker-note'").run(req.account.id);
+  res.json({ ok: true });
+});

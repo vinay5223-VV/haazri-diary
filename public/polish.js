@@ -1,5 +1,6 @@
 import { L, language } from './i18n.js';
-import { actions, state, btn, app, api, notify, today } from './app.js';
+import { actions, state, btn, app, api, notify, today, complaints } from './app.js';
+import { recognize } from './speech.js';
 let recording = null;
 function halt() {
   if (recording?.state === 'recording') recording.stop();
@@ -13,6 +14,38 @@ state.leavingScreen = () => {
 };
 state.shareButtons = (c) =>
   btn('share', L.share, '📤', '', c.id) + btn('print', L.print, '🖨️', '', c.id);
+let draftTimer;
+async function saveComplaintDraft(refresh = false) {
+  const text = app.querySelector('#complaintText')?.value.trim();
+  if (!text) return;
+  await api('complaints/draft', 'POST', { text });
+  const status = app.querySelector('#draftStatus');
+  if (status) status.textContent = L.draftSaved;
+  if (refresh) await complaints();
+}
+app.addEventListener('input', (event) => {
+  if (event.target.id !== 'complaintText') return;
+  clearTimeout(draftTimer);
+  const status = app.querySelector('#draftStatus');
+  if (status) status.textContent = L.savingDraft;
+  draftTimer = setTimeout(() => saveComplaintDraft().catch(() => notify(L.server)), 500);
+});
+actions.saveComplaintDraft = () => saveComplaintDraft(true).catch(() => notify(L.server));
+actions.clearComplaintDraft = async () => {
+  const input = app.querySelector('#complaintText');
+  if (input) input.value = '';
+  clearTimeout(draftTimer);
+  await api('complaints/draft', 'DELETE');
+  await complaints();
+};
+actions.complaintMic = () => {
+  const input = app.querySelector('#complaintText');
+  if (!input) return;
+  recognize((text) => {
+    input.value = [input.value.trim(), text.trim()].filter(Boolean).join(' ');
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, () => notify(L.noMic));
+};
 const bodyFor = (id) =>
   state.screen === 'follow' ? state.followBody : state.complaints.find((c) => c.id === +id).body;
 actions.share = async (id) => {

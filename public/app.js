@@ -199,11 +199,11 @@ function tiles() {
 }
 function art() {
   return `<div class="art" aria-hidden="true"><span class="spark">✦</span><div class="book"><b>${L.page}</b>${[
-    ['☀️', L.sampleWork],
-    ['🪙', L.samplePay],
-    ['🌱', L.samplePlace],
+    [iconMarkup('☀️'), L.sampleWork],
+    [iconMarkup('🪙'), L.samplePay],
+    [iconMarkup('✎'), L.samplePlace],
   ]
-    .map(([e, s]) => `<div><span>${e}</span>${s}<i>✓</i></div>`)
+    .map(([e, s]) => `<div><span>${e}</span>${s}<i>${iconMarkup('✓')}</i></div>`)
     .join('')}</div><span class="wheat">🌾</span></div>`;
 }
 export function welcome() {

@@ -8,6 +8,7 @@ import { pictures, symbols, languages } from '../public/i18n.js';
 if (!db.pragma('table_info(accounts)').some((c) => c.name === 'rate_set'))
   db.exec('ALTER TABLE accounts ADD COLUMN rate_set INTEGER DEFAULT 0');
 export const accounts = express.Router();
+const sharedCheckinRate = new Map();
 function allowed(body) {
   return (
     Number.isInteger(body.worksite) &&
@@ -30,6 +31,33 @@ accounts.get('/symbols', (req, res) => {
       .filter(([s]) => (req.query.mode === 'login' ? used.includes(s) : !used.includes(s)))
       .map(([s]) => [s, languages[req.get('X-Diary-Language') === 'en' ? 'en' : 'hi'][s]]),
   );
+});
+accounts.post('/checkin-symbol', (req, res) => {
+  const key = req.ip || req.socket.remoteAddress || 'unknown', now = Date.now();
+  let rate = sharedCheckinRate.get(key);
+  if (!rate || now - rate.started >= 60_000) rate = { started: now, count: 0 };
+  rate.count++;
+  sharedCheckinRate.set(key, rate);
+  if (rate.count > 20) return res.status(429).json({ error: 'adminRate' });
+  const { worksite, symbol, holiday } = req.body || {};
+  if (!Number.isInteger(worksite) || worksite < 1 || worksite > 4 || !symbols.some(([value]) => value === symbol) || typeof holiday !== 'boolean')
+    return res.status(400).json({ error: 'invalid' });
+  const account = db.prepare('SELECT id FROM accounts WHERE worksite_id=? AND symbol=? AND demo=0').get(worksite, symbol);
+  if (!account) return res.status(404).json({ error: 'invalid' });
+  const date = clock(req), existing = db.prepare('SELECT confirmed,day_fraction FROM entries WHERE account_id=? AND work_date=?').get(account.id, date);
+  if (holiday && existing?.confirmed && existing.day_fraction > 0)
+    return res.status(409).json({ error: 'alreadyWorked' });
+  db.transaction(() => {
+    quota(account.id, date);
+    if (holiday)
+      db.prepare(`INSERT INTO entries(account_id,work_date,day_fraction,pay_status,problems,transcript,confirmed,holiday)
+        VALUES(?,?,0,NULL,'[]','',1,1) ON CONFLICT(account_id,work_date) DO UPDATE SET checkin_time=NULL,
+        day_fraction=0,pay_status=NULL,problems='[]',transcript='',confirmed=1,holiday=1`).run(account.id, date);
+    else db.prepare(`INSERT INTO entries(account_id,work_date,checkin_time,holiday) VALUES(?,?,?,0)
+      ON CONFLICT(account_id,work_date) DO UPDATE SET checkin_time=coalesce(checkin_time,excluded.checkin_time),holiday=0`)
+      .run(account.id, date, new Date().toISOString());
+  })();
+  res.json({ ok: true });
 });
 accounts.post('/register', (req, res) => {
   if (!allowed(req.body)) return res.status(400).json({ error: 'invalid' });

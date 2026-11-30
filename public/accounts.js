@@ -33,7 +33,7 @@ state.accountPage = () =>
       choice('accountMode', [
         ['register', L.newAccount, '🌱'],
         ['login', L.login, '📖'],
-      ]),
+      ]) + (state.sharedPhone ? btn('sharedMorning', L.sharedMorning, '☀️') : ''),
     ),
     L.chooseAccount,
   );
@@ -331,6 +331,29 @@ state.other = (key) => {
       panel('🌅', L.morning, `<p>${L.ownMorning}</p><div class="actions">${btn('checkin', L.check, '☀️', 'primary')}${btn('holiday', L.holiday, '🌴')}</div>`),
       L.morningPrompt,
     );
+  if (key === 'sharedMorning') return actions.sharedMorning();
+};
+actions.sharedMorning = async () => {
+  let remembered;
+  try { remembered = localStorage.getItem('haazri-shared-site'); } catch {}
+  const sites = siteIcons.map((s, i) => [i + 1, L[s], s]);
+  if (remembered) return actions.sharedSite(remembered);
+  show('sharedSite', panel('🌾', L.site, choice('sharedSite', sites)), L.site);
+};
+actions.sharedSite = async (site) => {
+  try { if (state.sharedPhone) localStorage.setItem('haazri-shared-site', String(site)); } catch {}
+  const list = await api(`symbols?worksite=${site}&mode=login`);
+  state.sharedSiteId = +site;
+  show('sharedSymbol', panel('🌼', L.symbol, list.length ? choice('sharedSymbol', list.map(([s, label]) => [s, label, s])) : `<p>${L.noSymbols}</p>`), L.symbol);
+};
+actions.sharedSymbol = (symbol) => {
+  state.sharedSymbolValue = symbol;
+  show('sharedCheckin', panel('☀️', L.morning, `<p>${L.ownMorning}</p><div class="actions">${btn('sharedSubmit', L.check, '☀️', 'primary', 'checkin')}${btn('sharedSubmit', L.holiday, '🌴', '', 'holiday')}</div>`), L.morningPrompt);
+};
+actions.sharedSubmit = async (value) => {
+  const holiday = value === 'holiday';
+  await api('checkin-symbol', 'POST', { worksite: state.sharedSiteId, symbol: state.sharedSymbolValue, holiday });
+  show('sharedChecked', panel('✅', holiday ? L.holidaySaved : L.savedMorning, `<p>${L.nextWorker}</p>`), L.nextWorker);
 };
 actions.checkin = async () => {
   await api('checkin', 'POST', { asOf: today() });
@@ -365,6 +388,10 @@ state.voiceRoutes = {
   ...state.voiceRoutes,
   account: (transcript) => {
     const text = transcript.toLocaleLowerCase();
+    if (state.sharedPhone && /haazri|check.?in|हाज़िरी|हाजिरी/i.test(text)) {
+      actions.sharedMorning().catch((error) => notify(L[error.message] || L.server));
+      return true;
+    }
     if (text.includes(L.newAccount.toLocaleLowerCase()) || /\b(register|create account|naya khata)\b/i.test(text))
       actions.accountMode('register');
     else if (text.includes(L.login.toLocaleLowerCase()) || /\b(login|sign in)\b/i.test(text))
@@ -392,6 +419,12 @@ state.voiceRoutes = {
   checked: (transcript) => {
     if (matchHomeIntent(transcript) !== 'diary') return false;
     navigate('diary');
+    return true;
+  },
+  sharedCheckin: (transcript) => {
+    const intent = matchMorningIntent(transcript);
+    if (!intent) return false;
+    actions.sharedSubmit(intent === 'holiday' ? 'holiday' : 'checkin').catch((error) => notify(L[error.message] || L.server));
     return true;
   },
 };

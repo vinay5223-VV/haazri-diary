@@ -9,6 +9,7 @@ import {
   fractionKey,
 } from './i18n.js';
 import { speak, speakGreeting, stopAudio, recognize, chime, activeVoice } from './speech.js';
+import { iconMarkup } from './icons.js';
 import { shiftDate, parseEntry } from '/shared/parser.js';
 import {
   matchConfirmation,
@@ -49,11 +50,11 @@ export const esc = (v) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
 export const btn = (act, label, emoji = '', cls = '', val = '') =>
-  `<button type="button" data-act="${act}" data-val="${esc(val)}" class="${cls}">${emoji ? `<span class="glyph" aria-hidden="true">${emoji}</span>` : ''}${esc(label)}</button>`;
+  `<button type="button" data-act="${act}" data-val="${esc(val)}" class="${cls}">${emoji ? `<span class="glyph">${iconMarkup(emoji)}</span>` : ''}${esc(label)}</button>`;
 export const choice = (act, options, selected = []) =>
   `<div class="choice">${options.map(([value, label, emoji]) => btn(act, label, emoji, selected.includes(value) ? 'selected' : '', value)).join('')}</div>`;
 export const panel = (emoji, title, content) =>
-  `<section class="panel"><span class="face" aria-hidden="true">${emoji}</span><h1>${esc(title)}</h1>${content}</section>`;
+  `<section class="panel"><span class="face">${iconMarkup(emoji)}</span><h1>${esc(title)}</h1>${content}</section>`;
 export const today = () => (state.sample ? shiftDate(state.cfg.today, 7) : state.cfg.today);
 export async function api(url, method = 'GET', data) {
   const response = await fetch('/api/' + url, {
@@ -143,7 +144,7 @@ export function show(name, html, prompt, bilingualReplay = false) {
   bar.innerHTML = keys
     .map(
       (k) =>
-        `<button data-act="tile" data-val="${k}" ${active === k ? 'aria-current="page"' : ''}><span aria-hidden="true">${icon[k]}</span>${L[k]}</button>`,
+        `<button data-act="tile" data-val="${k}" ${active === k ? 'aria-current="page"' : ''}><span>${iconMarkup(icon[k])}</span>${L[k]}</button>`,
     )
     .join('');
   nav.innerHTML =
@@ -184,7 +185,7 @@ function tiles() {
     keys
       .map(
         (key) =>
-          `<button class="tile" data-act="tile" data-val="${key}"><span class="big" aria-hidden="true">${icon[key]}</span><strong>${L[key]}</strong><small>${L[key + 'Sub']}</small></button>`,
+          `<button class="tile" data-act="tile" data-val="${key}"><span class="big">${iconMarkup(icon[key])}</span><strong>${L[key]}</strong><small>${L[key + 'Sub']}</small></button>`,
       )
       .join('') +
     '</div>'
@@ -202,7 +203,7 @@ function art() {
 export function welcome() {
   show(
     'welcome',
-    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><section class="howStrip"><div class="howHead"><h2>${L.howTitle}</h2>${btn('howListen', L.howListen, '🔊')}</div><div class="howSteps"><article><span aria-hidden="true">🗣️</span><strong>${L.howChoose}</strong></article><article><span aria-hidden="true">🎙️</span><strong>${L.howRecord}</strong></article><article><span aria-hidden="true">📔</span><strong>${L.howReview}</strong></article><article><span aria-hidden="true">📨</span><strong>${L.howComplaint}</strong></article></div></section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
+    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><section class="howStrip"><div class="howHead"><h2>${L.howTitle}</h2>${btn('howListen', L.howListen, '🔊')}</div><div class="howSteps"><article><span>${iconMarkup('🎙️')}</span><strong>${L.howStepSpeak}</strong></article><article><span>${iconMarkup('🔊')}</span><strong>${L.howStepHear}</strong></article><article><span>${iconMarkup('✎')}</span><strong>${L.howStepHelp}</strong></article></div></section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
     L.intro,
     true,
   );
@@ -210,7 +211,7 @@ export function welcome() {
 function languageStart() {
   show(
     'languageStart',
-    `<section class="languageStart"><span class="overline">${L.brand}</span><h1>${L.languagePrompt}</h1><div class="languageChoices">${btn('chooseLanguage', L.languageHindi, '🔊', 'languageChoice', 'hi')}${btn('chooseLanguage', L.languageEnglish, '🔊', 'languageChoice', 'en')}</div><p class="note">${L.languageGreetingHint}</p></section>`,
+    `<section class="languageStart"><span class="overline">${L.brand}</span><h1>${L.languagePrompt}</h1><div class="languageChoices"><button type="button" data-act="chooseLanguage" data-val="hi" class="languageChoice"><span class="languageLetter">अ</span><strong>${L.languageHindi}</strong></button><button type="button" data-act="chooseLanguage" data-val="en" class="languageChoice"><span class="languageLetter">A</span><strong>${L.languageEnglish}</strong></button></div><p class="note">${L.languageGreetingHint}</p></section>`,
     L.languagePrompt,
     true,
   );
@@ -237,7 +238,7 @@ function consent(mode) {
 export function home() {
   show(
     'home',
-    `<section class="heroHome"><span class="overline">${state.cfg.demo ? L.sample : L.actual} · ${dateLabel(today(), true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p></section>${tiles()}`,
+    `<section class="heroHome"><span class="overline">${state.cfg.demo ? L.sample : L.actual} · ${dateLabel(today(), true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p><p class="homeSpokenPrompt">${L.homePrompt}</p><button class="homeMic primary" data-act="tile" data-val="evening" aria-label="${L.say}">${iconMarkup('🎙️')}</button></section>${tiles()}`,
     L.ready,
   );
 }
@@ -375,7 +376,7 @@ function acceptReadbackSpeech(transcript) {
   }
   return false;
 }
-const chip = (key) => `<span class="chip">${icon[key] || '📆'} ${L[key]}</span>`;
+const chip = (key) => `<span class="chip status-${key}">${iconMarkup(icon[key] || '📆')} ${L[key]}</span>`;
 function review() {
   const e = state.entry,
     keys = [
@@ -419,17 +420,18 @@ export async function diary() {
   const cells = Array.from({ length: 30 }, (_, i) => {
     const date = shiftDate(today(), -29 + i),
       row = rows.find((r) => r.work_date === date);
-    const mark = row?.holiday ? '🌴' : row?.confirmed ? icon[fractionKey(row.day_fraction)] : row ? '🌅' : '·';
+    const status = row?.holiday ? 'holiday' : row?.confirmed ? fractionKey(row.day_fraction) : row ? 'checkin' : 'empty';
+    const mark = row ? iconMarkup(status === 'holiday' ? '🗓️' : icon[status] || '☀️') : '·';
     const extra = row
       ? [
-          icon[row.pay_status],
-          ...row.problems.map((p) => icon[p]),
+          row.pay_status ? iconMarkup(icon[row.pay_status]) : '',
+          ...row.problems.map((p) => iconMarkup(icon[p])),
           row.checkin_time && row.official === 0 ? '🚩' : '',
         ]
           .filter(Boolean)
           .join('')
       : '';
-    return `<button data-act="day" data-val="${date}" class="${row ? '' : 'blank'}" aria-label="${dateLabel(date)} ${row ? L.diary : L.noEntry}"><small>${dateLabel(date)}</small><b>${mark} ${extra}</b></button>`;
+    return `<button data-act="day" data-val="${date}" class="dayCell day-${status}" aria-label="${dateLabel(date)} ${row ? L.diary : L.noEntry}"><small>${dateLabel(date)}</small><b>${mark}${extra}</b></button>`;
   }).join('');
   show(
     'diary',
@@ -458,7 +460,7 @@ export async function complaints(focus) {
   const cards = list
     .map(
       (c) =>
-        `<article class="card"><span class="chip">${icon[c.status]} ${L[c.status]}</span><h2>${c.type === 'voice' ? L.voiceComplaint : L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft', L.listen, '🔊', '', c.id)}${state.complaintButtons?.(c) || ''}</div></article>`,
+        `<article class="card"><span class="chip status-${c.status}">${iconMarkup(icon[c.status])} ${L[c.status]}</span><h2>${c.type === 'voice' ? L.voiceComplaint : L[c.type]}</h2><p class="bodyText">${esc(c.body)}</p><div class="actions">${btn('readDraft', L.listen, '🔊', '', c.id)}${state.complaintButtons?.(c) || ''}</div></article>`,
     )
     .join('');
   show(

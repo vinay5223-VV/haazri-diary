@@ -1051,6 +1051,23 @@ body:has(.appShell) {
   background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 7px);
   animation: wave 0.7s ease-in-out infinite alternate;
 }
+.icon { width: 1.2em; height: 1.2em; flex: 0 0 auto; vertical-align: middle; }
+.glyph .icon { width: 1.3em; height: 1.3em; }
+.face .icon { width: 2.6rem; height: 2.6rem; }
+.tile .icon { width: 2.2rem; height: 2.2rem; }
+.homeMic { width: 88px; height: 88px; min-width: 88px; border-radius: 50% !important; margin: 10px auto 0; }
+.homeMic .icon { width: 38px; height: 38px; }
+.languageLetter { display: block; font-size: 3.1rem; font-weight: 800; line-height: 1; color: var(--green); }
+.languageChoice { flex-direction: column; }
+.howSteps article span .icon { width: 1.7rem; height: 1.7rem; color: var(--green); }
+.status-paid, .status-full { color: var(--paid); }
+.status-unpaid { color: var(--unpaid); }
+.status-half { color: var(--half); }
+.day-full { background: #dff2e5; border-color: #acd8ba; }
+.day-half { background: #fff0d0; border-color: #edd39a; }
+.day-off, .day-holiday { background: #eaf0e8; border-color: #d3dfd2; }
+.day-checkin { background: #fff4d8; border-color: #f0dcae; }
+.day-empty { background: #f4f3ed; }
 @keyframes mic-pulse { 50% { box-shadow: 0 0 0 16px #1a76501c, 0 0 0 30px #1a76500c, 0 12px 30px #144b3333; } }
 @keyframes wave { to { transform: scaleY(0.45); } }
 @media (min-width: 601px) {

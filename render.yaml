@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: haazri-diary
+    runtime: docker
+    plan: free
+    healthCheckPath: /health

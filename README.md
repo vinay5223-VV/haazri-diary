@@ -26,6 +26,25 @@ npm start
 
 The backend uses Express and better-sqlite3. The browser loads ES modules directly. Use the same Node major version for installing native dependencies and running the server.
 
+## Deploy a free HTTPS demo
+
+Both free hosts use ephemeral disks, so saved accounts and diary entries can be lost when an instance restarts or redeploys. The server idempotently seeds the sample worksites and demo diaries every time it starts with an empty database. Keep the demo free of real personal records.
+
+### Render
+
+1. Push this repository to GitHub and create a new **Web Service** in Render from it.
+2. Choose **Docker** as the runtime and the **Free** instance plan. `render.yaml` contains these settings and `/health` health check.
+3. Deploy and open the HTTPS URL Render provides. Render supplies `PORT` to the container; the server listens on it.
+
+### Hugging Face Spaces
+
+1. Create a new Space and select the **Docker** SDK.
+2. Upload or connect this repository, keeping the root `Dockerfile`.
+3. Set the Space port to **7860**. The Docker image defaults to port 7860 and honors a supplied `PORT`.
+4. Open the HTTPS Space URL. Space storage is ephemeral; sample data is seeded again after a cold start.
+
+Live demo: _add the deployed HTTPS link here._
+
 ## Language and layout
 
 On first visit, a Hindi browser opens in Hindi. Other browser languages open in English. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language.

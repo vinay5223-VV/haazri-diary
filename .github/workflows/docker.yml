@@ -1,0 +1,33 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start
+        run: docker compose up --build -d
+      - name: Health check and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() { docker compose down; }
+          trap cleanup EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/health; then
+              echo
+              docker compose exec -T app node --test
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Health check timed out" >&2
+          exit 1
+      - name: Stop services
+        if: always()
+        run: docker compose down

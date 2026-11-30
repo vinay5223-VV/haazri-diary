@@ -55,7 +55,7 @@ Both free hosts use ephemeral disks, so saved accounts and diary entries can be 
 
 ## Language and layout
 
-On first visit, choose Hindi or English on the welcome screen. The first tap sets and saves the language, then speaks the welcome greeting in both languages. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language.
+On first visit, choose Hindi or English. That first tap saves the language and speaks the greeting in both languages; next choose **मेरा फ़ोन** or **साझा फ़ोन**. After the first tap, each screen speaks its question and starts listening. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language. If speech recognition is unavailable, the app asks once more and leaves the tap and typing controls available.
 
 Phones have a bottom navigation bar, tablets use two-column card grids and desktops have a left sidebar. At desktop width, the diary places wage totals beside the calendar. The typing box on the evening screen is always visible.
 
@@ -63,13 +63,13 @@ Phones have a bottom navigation bar, tablets use two-column card grids and deskt
 
 | Time | Action |
 | --- | --- |
-| 0:00 | Open the app in Chrome. Choose English with **हिं \| EN** if needed. Select **See demo** and accept the storage notice. |
-| 0:20 | Open **Today's work** and tap the microphone. Say “Worked today, full day, no, half day. No water. Not paid.” You can also use **Type to test**. |
-| 0:50 | Listen to the half-day and unpaid-work read-back. Switch to Hindi on the same screen and tap **सुनें**. Confirm with **हाँ, लिख लें**. |
-| 1:15 | Show the extra half-day and ₹150 pending at the ₹300 sample rate. Tap today's calendar card to hear its details. |
-| 1:40 | Use the overdue-week card to create a draft. Listen in Hindi, then switch to English. Both versions retain the same dates, amount and English official block. |
-| 2:10 | Print or share the complaint. Mark **Complaint sent**. When **Payment received** is selected, the linked days become paid. |
-| 2:40 | Return to the diary to show the updated balance. Switch to Hindi and replay the totals. |
+| 0:00 | Open in Chrome. Tap **हिन्दी** or **English**, hear the bilingual greeting, then choose **मेरा फ़ोन**. Say “demo” or tap **See demo**, and accept the notice. |
+| 0:25 | Let the morning question play. Say “haazri” or “chhutti”; show the large sun and holiday buttons as fallbacks. |
+| 0:45 | Open evening work. Say “Worked today, full day, no, half day. No water. Not paid.” Review the read-back and say “haan” to save. Speech matching is automatic; the deterministic matcher is covered by unit tests. |
+| 1:20 | Open the diary and tap today’s card, then **Edit this day**. Choose a field, change it by voice or button, and confirm. |
+| 1:50 | Open complaints. Dictate into the complaint box or type, wait for the draft-saved message, then use Listen, Share or Print. Say “shikayat bhej di” to mark it shared. |
+| 2:25 | Open `/admin` in a separate tab and sign in with the configured supervisor passphrase. Show only worksite counts, symbols, status and entry meters. |
+| 2:50 | Return to the worker tab and replay the diary totals. |
 
 For the last-week parser example, try “Aaj talab pe kaam kiya, poora din. Nahi, aadha din. Paani nahi tha. Pichhle hafte ka paisa nahi aaya.” The last spoken day length wins. Last-week payment statements update confirmed work from the previous Monday–Sunday only. A new worked day starts unpaid unless payment for that day is recorded. A previous payment state for that date is preserved when payment refers to last week.
 
@@ -78,7 +78,7 @@ For the last-week parser example, try “Aaj talab pe kaam kiya, poora din. Nahi
 - Four picture worksites, thirty personal symbols and sixteen secret pictures. The three-picture secret uses scrypt with a per-account random salt. The server uses a signed HttpOnly session cookie and generates its key on first start.
 - Three wrong sequences lock an account for ten minutes. Someone who knows the site and symbol could deliberately trigger that lockout. This picture secret suits a prototype.
 - The morning stamp and evening entry share a single calendar row. Each account can store 500 distinct dates. Settings show usage, a one-time daily rate, sign-out and confirmed account deletion. The daily rate applies to all worked days.
-- The service worker caches the interface. Reading or changing personal records needs the server. An offline reload offers a retry. Account data and complaints stay out of the service-worker cache.
+- The service worker caches the interface. Reading or changing personal records needs the server. An offline reload offers a retry. Account data and complaints stay out of the service-worker cache. Shared-phone mode remembers the selected worksite, still requires all three secret pictures for worker sign-in, and signs out after a save or 60 seconds without activity. Symbol-only check-in is not enabled.
 - This prototype does not request phone numbers, IDs, location, faces or photos. It never writes audio to disk. Confirming an entry stores its transcript and fields on the app server. Browser speech recognition may use the browser vendor's online service. Only share a complaint with a recipient you choose.
 - Picture-login speech is used transiently in the browser to match the spoken picture name. Voiceprints are deliberately not used because of privacy and replay risk; HAAZRI DIARY does not store login audio or the recognized login phrase. Browser speech recognition may process microphone audio through the browser vendor's service. The admin dashboard never reads worker diaries, transcripts or complaints.
 
@@ -90,7 +90,7 @@ All dates use Asia/Kolkata. For each completed unpaid week, count the days after
 
 ## Voice and optional services
 
-Use Chrome or Edge with microphone access on localhost or HTTPS. Browser recognition requires connectivity and can vary by device or browser. Read-aloud requires an available voice for the selected language. Tap once to enable speech. Replay uses the speaker button. Picture and typing controls work independently of speech availability.
+Use Chrome or Edge with microphone access on localhost or HTTPS. Browser recognition requires connectivity and can vary by device or browser. Read-aloud requires an available voice for the selected language. The voice-matcher and intent tests run against simulated text transcripts; they do not prove live microphone recognition. Replay uses the speaker button. Picture and typing controls work independently of speech availability.
 
 The optional services are inside **वैकल्पिक सेवाएँ** on the evening screen. Each disabled service displays **key not set**. With credentials present, the worker can explicitly send a short recording to Sarvam or typed text to Groq. The normal browser and rule-based flow stays available.
 

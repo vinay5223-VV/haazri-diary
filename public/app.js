@@ -10,6 +10,7 @@ import {
 } from './i18n.js';
 import { speak, speakGreeting, stopAudio, recognize, chime, activeVoice } from './speech.js';
 import { iconMarkup } from './icons.js';
+import { shouldAutoListen } from '/shared/voice-flow.js';
 import { shiftDate, parseEntry } from '/shared/parser.js';
 import {
   matchConfirmation,
@@ -37,6 +38,7 @@ export const state = {
   replayGreeting: false,
   handsFree: false,
   autoListenRetries: 0,
+  silentRefresh: false,
   sharedPhone: false,
   sharedAuthenticated: false,
 };
@@ -169,9 +171,12 @@ export function show(name, html, prompt, bilingualReplay = false) {
   voiceAvailability();
   window.scrollTo(0, 0);
   const voiceHandler = state.voiceRoutes?.[name] || defaultVoiceHandler;
-  const listenAfterPrompt = () =>
-    setTimeout(() => beginAutomaticListening(name, voiceHandler), 100);
-  bilingualReplay ? speakGreeting(listenAfterPrompt) : speak(prompt, listenAfterPrompt);
+  if (!state.silentRefresh) {
+    const listenAfterPrompt = () => {
+      if (shouldAutoListen(name)) setTimeout(() => beginAutomaticListening(name, voiceHandler), 100);
+    };
+    bilingualReplay ? speakGreeting(listenAfterPrompt) : speak(prompt, listenAfterPrompt);
+  }
 }
 const keys = ['morning', 'evening', 'diary', 'complaints'];
 function voiceAvailability() {
@@ -203,11 +208,20 @@ function art() {
     .join('')}</div><span class="wheat">🌾</span></div>`;
 }
 export function welcome() {
+  const steps = [
+    ['howSpeak', '🎙️', L.howStepSpeak, L.howStepSpeakDetail],
+    ['howHear', '🔊', L.howStepHear, L.howStepHearDetail],
+    ['howHelp', '✎', L.howStepHelp, L.howStepHelpDetail],
+  ]
+    .map(
+      ([action, glyph, title, detail]) =>
+        `<button type="button" class="howStep" data-act="${action}"><span>${iconMarkup(glyph)}</span><strong>${title}</strong><small>${detail}</small></button>`,
+    )
+    .join('');
   show(
     'welcome',
-    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><section class="howStrip"><div class="howHead"><h2>${L.howTitle}</h2>${btn('howListen', L.howListen, '🔊')}</div><div class="howSteps"><article><span>${iconMarkup('🎙️')}</span><strong>${L.howStepSpeak}</strong></article><article><span>${iconMarkup('🔊')}</span><strong>${L.howStepHear}</strong></article><article><span>${iconMarkup('✎')}</span><strong>${L.howStepHelp}</strong></article></div></section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
+    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><section class="howStrip"><div class="howHead"><h2>${L.howTitle}</h2>${btn('howListen', L.howListen, '🔊')}</div><div class="howSteps">${steps}</div></section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
     L.intro,
-    true,
   );
 }
 function languageStart() {
@@ -494,7 +508,10 @@ export const actions = {
     try { localStorage.setItem('haazri-phone-mode', state.sharedPhone ? 'shared' : 'own'); } catch {}
     welcome();
   },
-  howListen: () => speakAndListen(L.howNarration),
+  howListen: () => speak(L.howNarration),
+  howSpeak: () => speak(L.howStepSpeakDetail),
+  howHear: () => speak(L.howStepHearDetail),
+  howHelp: () => actions.tile('complaints'),
   language: switchLanguage,
   back: () => (state.cfg.signedIn ? home() : welcome()),
   start: () => {
@@ -751,7 +768,12 @@ async function switchLanguage() {
     complaints: () => complaints(),
     offline,
   };
-  await (views[state.screen] || (() => state.refreshAccount?.(state.screen)))();
+  state.silentRefresh = true;
+  try {
+    await (views[state.screen] || (() => state.refreshAccount?.(state.screen)))();
+  } finally {
+    state.silentRefresh = false;
+  }
   if (typed !== undefined && document.querySelector('#words')) {
     document.querySelector('#words').value = typed;
     document.querySelector('#cloud').open = extra;

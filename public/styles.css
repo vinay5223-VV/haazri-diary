@@ -1062,6 +1062,57 @@ body:has(.appShell) {
 .languageLetter { display: block; font-size: 3.1rem; font-weight: 800; line-height: 1; color: var(--green); }
 .languageChoice { flex-direction: column; }
 .howSteps article span .icon { width: 1.7rem; height: 1.7rem; color: var(--green); }
+.appShell { container-type: inline-size; container-name: diary; }
+@container diary (min-width: 390px) and (max-width: 500px) {
+  .appShell .hero { display: flex; flex-direction: column-reverse; min-height: 0; }
+  .appShell .heroCopy { padding: 18px 20px 20px; }
+  .appShell .hero h1 { margin: 6px 0 8px; font-size: 2.35rem; line-height: 1.05; }
+  .appShell .hero h1 br { display: none; }
+  .appShell .hero h1 em { display: block; }
+  .appShell .hero p { margin-bottom: 12px; font-size: 0.95rem; line-height: 1.4; }
+  .appShell .art { min-height: 126px; max-height: 126px; mask-image: none; background-color: #d8e5cb; }
+  .appShell .art:before { width: 106px; height: 106px; box-shadow: 0 0 0 8px #e5e4bc; }
+  .appShell .book { width: 140px; padding: 12px 10px 8px 14px; border-left-width: 10px; }
+  .appShell .book b { margin: 0; font-size: 1rem; }
+  .appShell .book div { gap: 6px; padding: 1px 0; font-size: 0.65rem; }
+  .appShell .book div span { font-size: 16px; }
+  .appShell .book:before { width: 12px; height: 19px; }
+  .appShell .wheat { right: 16%; bottom: 7%; font-size: 40px; }
+  .appShell .spark { left: 19%; font-size: 24px; }
+  .appShell .howStrip { margin: 14px 0; padding: 14px; }
+  .appShell .howHead { margin-bottom: 10px; }
+  .appShell .howHead h2 { font-size: 1.3rem; }
+  .appShell .howHead button { min-height: 56px; max-width: 52%; padding: 8px 10px; font-size: 0.82rem; }
+  .appShell .howSteps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .appShell .howStep { min-width: 0; min-height: 116px; padding: 8px 5px; flex-direction: column; gap: 4px; text-align: center; }
+  .appShell .howStep span { display: block; margin: 0; }
+  .appShell .howStep span .icon { width: 1.4rem; height: 1.4rem; }
+  .appShell .howStep strong { font-size: 0.78rem; line-height: 1.15; }
+  .appShell .howStep small { color: var(--muted); font-size: 0.68rem; font-weight: 500; line-height: 1.2; }
+}
+@container diary (max-width: 389px) {
+  .appShell .hero { display: flex; flex-direction: column-reverse; min-height: 0; }
+  .appShell .heroCopy { padding: 16px; }
+  .appShell .hero h1 { margin: 5px 0 8px; font-size: 2rem; line-height: 1.05; }
+  .appShell .hero h1 br { display: none; }
+  .appShell .hero h1 em { display: block; }
+  .appShell .hero p { margin-bottom: 10px; font-size: 0.9rem; line-height: 1.35; }
+  .appShell .art { min-height: 110px; max-height: 110px; mask-image: none; background-color: #d8e5cb; }
+  .appShell .art:before { width: 92px; height: 92px; }
+  .appShell .book { width: 126px; padding: 10px 8px 6px 12px; border-left-width: 9px; }
+  .appShell .book b { margin: 0; font-size: 0.9rem; }
+  .appShell .book div { gap: 4px; padding: 1px 0; font-size: 0.58rem; }
+  .appShell .book div span { font-size: 14px; }
+  .appShell .howStrip { margin: 12px 0; padding: 12px; }
+  .appShell .howHead { align-items: flex-start; margin-bottom: 8px; }
+  .appShell .howHead h2 { font-size: 1.2rem; }
+  .appShell .howHead button { min-height: 52px; max-width: 54%; padding: 7px; font-size: 0.78rem; }
+  .appShell .howSteps { grid-template-columns: 1fr; gap: 6px; }
+  .appShell .howStep { min-height: 64px; padding: 8px; justify-content: flex-start; text-align: left; }
+  .appShell .howStep small { color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+}
+.appShell .howStep { white-space: normal; }
+.appShell footer { align-items: flex-start; flex-direction: column; gap: 5px; font-size: 0.78rem; line-height: 1.4; }
 .status-paid, .status-full { color: var(--paid); }
 .status-unpaid { color: var(--unpaid); }
 .status-half { color: var(--half); }

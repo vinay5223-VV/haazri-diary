@@ -10,6 +10,12 @@ import {
 } from './i18n.js';
 import { speak, speakGreeting, stopAudio, recognize, chime, activeVoice } from './speech.js';
 import { shiftDate, parseEntry } from '/shared/parser.js';
+import {
+  matchConfirmation,
+  matchCorrectionField,
+  matchHomeIntent,
+  matchStartIntent,
+} from '/shared/voice-matcher.js';
 
 let preference;
 try {
@@ -28,7 +34,12 @@ export const state = {
   tries: 0,
   intent: 'home',
   replayGreeting: false,
+  handsFree: false,
+  autoListenRetries: 0,
 };
+try {
+  state.handsFree = localStorage.getItem('haazri-hands-free') === 'yes';
+} catch {}
 export const esc = (v) =>
   String(v ?? '').replace(
     /[&<>"']/g,
@@ -59,10 +70,56 @@ export function notify(text) {
   clearTimeout(timer);
   timer = setTimeout(() => (el.textContent = ''), 4200);
 }
+export function enableHandsFree() {
+  state.handsFree = true;
+  try {
+    localStorage.setItem('haazri-hands-free', 'yes');
+  } catch {}
+}
+function beginAutomaticListening(screen, handler) {
+  if (!state.handsFree || state.screen !== screen || typeof handler !== 'function') return;
+  recognize(
+    (transcript) => {
+      if (state.screen !== screen) return;
+      if (handler(transcript) === false) retryAutomaticListening(screen, handler);
+    },
+    () => retryAutomaticListening(screen, handler),
+  );
+}
+function retryAutomaticListening(screen, handler) {
+  if (!state.handsFree || state.screen !== screen) return;
+  if (state.autoListenRetries < 1) {
+    state.autoListenRetries++;
+    speak(L.voiceRetry, () => beginAutomaticListening(screen, handler));
+  } else {
+    state.autoListenRetries = 0;
+    notify(L.voiceTapFallback);
+    speak(L.voiceTapFallback);
+  }
+}
+function defaultVoiceHandler(transcript) {
+  const intent = matchHomeIntent(transcript);
+  if (intent) {
+    navigate(intent).catch(handle);
+    return true;
+  }
+  if (/\b(back|go back|wapas|वापस)\b/i.test(transcript)) {
+    actions.back();
+    return true;
+  }
+  return false;
+}
+export function speakAndListen(text) {
+  const screen = state.screen;
+  speak(text, () =>
+    beginAutomaticListening(screen, state.voiceRoutes?.[screen] || defaultVoiceHandler),
+  );
+}
 export function show(name, html, prompt, bilingualReplay = false) {
   state.leavingScreen?.();
   stopAudio();
   state.screen = name;
+  state.autoListenRetries = 0;
   state.prompt = prompt;
   state.replayGreeting = bilingualReplay;
   document.documentElement.lang = language;
@@ -105,7 +162,10 @@ export function show(name, html, prompt, bilingualReplay = false) {
     `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;
   voiceAvailability();
   window.scrollTo(0, 0);
-  bilingualReplay ? speakGreeting() : speak(prompt);
+  const voiceHandler = state.voiceRoutes?.[name] || defaultVoiceHandler;
+  const listenAfterPrompt = () =>
+    setTimeout(() => beginAutomaticListening(name, voiceHandler), 100);
+  bilingualReplay ? speakGreeting(listenAfterPrompt) : speak(prompt, listenAfterPrompt);
 }
 const keys = ['morning', 'evening', 'diary', 'complaints'];
 function voiceAvailability() {
@@ -254,6 +314,57 @@ function pick(v) {
   else e[state.field] = v;
   advance();
 }
+function acceptFieldSpeech(transcript) {
+  const key = state.field;
+  const parsed = parseEntry(transcript, today());
+  if (key === 'dayFraction' && parsed.dayFraction !== null)
+    return pick({ 1: 'full', 0.5: 'half', 0: 'off' }[parsed.dayFraction]);
+  if (key === 'payStatus' && parsed.payStatus) return pick(parsed.payStatus);
+  if (key === 'problems' && parsed.problems?.length) {
+    state.entry.problems = parsed.problems;
+    return advance();
+  }
+  if (key === 'problems' && /\b(none|no problem|nothing)\b|कोई दिक्कत नहीं/i.test(transcript)) {
+    state.entry.problems = [];
+    return advance();
+  }
+  if (key === 'date') {
+    if (/\b(yesterday|kal)\b|कल/i.test(transcript)) return pick('yesterday');
+    if (/\b(day before yesterday|parson)\b|परसों/i.test(transcript)) return pick('before');
+    if (/\b(today|aaj)\b|आज/i.test(transcript)) return pick('when');
+  }
+  if (key === 'payScope' && /last week|pichhle hafte|पिछले हफ्ते/i.test(transcript))
+    return pick('lastWeek');
+  if (key === 'payScope' && /this day|today|aaj|आज/i.test(transcript)) return pick('entry');
+  return false;
+}
+function acceptCorrectionSpeech(transcript) {
+  const key = matchCorrectionField(transcript);
+  if (key && state.entry) {
+    const parsed = parseEntry(transcript, today());
+    if (key === 'dayFraction' && parsed.dayFraction !== null) {
+      state.entry.dayFraction = parsed.dayFraction;
+      return review();
+    }
+    if (key === 'payStatus' && parsed.payStatus) {
+      state.entry.payStatus = parsed.payStatus;
+      return review();
+    }
+  }
+  return actions.correct();
+}
+function acceptReadbackSpeech(transcript) {
+  const answer = matchConfirmation(transcript);
+  if (answer === 'yes') {
+    actions.save().catch(handle);
+    return true;
+  }
+  if (answer === 'no') {
+    acceptCorrectionSpeech(transcript);
+    return true;
+  }
+  return false;
+}
 const chip = (key) => `<span class="chip">${icon[key] || '📆'} ${L[key]}</span>`;
 function review() {
   const e = state.entry,
@@ -298,7 +409,7 @@ export async function diary() {
   const cells = Array.from({ length: 30 }, (_, i) => {
     const date = shiftDate(today(), -29 + i),
       row = rows.find((r) => r.work_date === date);
-    const mark = row?.confirmed ? icon[fractionKey(row.day_fraction)] : row ? '🌅' : '·';
+    const mark = row?.holiday ? '🌴' : row?.confirmed ? icon[fractionKey(row.day_fraction)] : row ? '🌅' : '·';
     const extra = row
       ? [
           icon[row.pay_status],
@@ -360,16 +471,19 @@ export const actions = {
     try {
       localStorage.setItem('haazri-language', language);
     } catch {}
+    enableHandsFree();
     welcome();
   },
-  howListen: () => speak(L.howNarration),
+  howListen: () => speakAndListen(L.howNarration),
   language: switchLanguage,
   back: () => (state.cfg.signedIn ? home() : welcome()),
   start: () => {
+    enableHandsFree();
     state.intent = 'home';
     consent('account');
   },
   demo: () => {
+    enableHandsFree();
     state.intent = 'home';
     consent('demo');
   },
@@ -437,14 +551,14 @@ export const actions = {
     chime();
     await diary();
     notify(L.saved);
-    speak(L.saved + ' ' + state.prompt);
+    speakAndListen(L.saved + ' ' + state.prompt);
   },
   day: (d) => {
     state.selectedDate = d;
     const r = state.rows.find((x) => x.work_date === d),
       ks = r
         ? [
-            ...(r.confirmed ? [fractionKey(r.day_fraction)] : ['morning']),
+            ...(r.holiday ? ['holiday'] : r.confirmed ? [fractionKey(r.day_fraction)] : ['morning']),
             ...(r.pay_status ? [r.pay_status] : []),
             ...r.problems,
           ]
@@ -475,6 +589,45 @@ export const actions = {
     return complaints();
   },
   readDraft: (v) => speak(state.complaints.find((c) => c.id === +v).body.split('\n\n')[0]),
+};
+state.voiceRoutes = {
+  welcome: (transcript) => {
+    const intent = matchStartIntent(transcript);
+    if (!intent) return false;
+    Promise.resolve(actions[intent]()).catch(handle);
+    return true;
+  },
+  consent: (transcript) => {
+    if (matchConfirmation(transcript) !== 'yes') return false;
+    actions.accept().catch(handle);
+    return true;
+  },
+  home: (transcript) => {
+    const intent = matchHomeIntent(transcript);
+    if (!intent) return false;
+    navigate(intent).catch(handle);
+    return true;
+  },
+  evening: (transcript) => {
+    if (!transcript.trim()) return false;
+    parse(transcript).catch(handle);
+    return true;
+  },
+  field: (transcript) => acceptFieldSpeech(transcript) !== false,
+  review: acceptReadbackSpeech,
+  correct: (transcript) => {
+    const key = matchCorrectionField(transcript);
+    if (!key || !['dayFraction', 'payStatus', 'problems', 'date', 'payScope'].includes(key))
+      return false;
+    actions.field(key);
+    return true;
+  },
+  diary: (transcript) => {
+    const intent = matchHomeIntent(transcript);
+    if (!intent) return false;
+    navigate(intent).catch(handle);
+    return true;
+  },
 };
 async function makeDraft(type, topic) {
   await api('complaints', 'POST', { type, topic, asOf: today() });

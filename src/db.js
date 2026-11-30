@@ -18,7 +18,7 @@ db.exec(`
  CREATE TABLE IF NOT EXISTS entries(
  account_id TEXT REFERENCES accounts ON DELETE CASCADE, work_date TEXT,
  checkin_time TEXT, day_fraction REAL, pay_status TEXT, problems TEXT DEFAULT '[]',
- transcript TEXT DEFAULT '', confirmed INTEGER DEFAULT 0, PRIMARY KEY(account_id,work_date));
+ transcript TEXT DEFAULT '', confirmed INTEGER DEFAULT 0, holiday INTEGER DEFAULT 0, PRIMARY KEY(account_id,work_date));
  CREATE TABLE IF NOT EXISTS complaints(
  id INTEGER PRIMARY KEY, account_id TEXT REFERENCES accounts ON DELETE CASCADE,
  type TEXT, body TEXT, status TEXT DEFAULT 'draft', created_at TEXT, shared_at TEXT,
@@ -35,6 +35,9 @@ db.exec(`
 
 if (!db.pragma('table_info(accounts)').some((column) => column.name === 'last_active_day')) {
   db.exec('ALTER TABLE accounts ADD COLUMN last_active_day TEXT');
+}
+if (!db.pragma('table_info(entries)').some((column) => column.name === 'holiday')) {
+  db.exec('ALTER TABLE entries ADD COLUMN holiday INTEGER DEFAULT 0');
 }
 
 if (!db.pragma('table_info(complaints)').some((column) => column.name === 'body_en')) {

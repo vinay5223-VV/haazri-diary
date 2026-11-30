@@ -34,10 +34,13 @@ export function stopAudio() {
     active = null;
   }
 }
-export function speak(text) {
+export function speak(text, onDone) {
   stopAudio();
   const voice = activeVoice();
-  if (!unlocked || !voice || !text) return;
+  if (!unlocked || !voice || !text) {
+    onDone?.();
+    return;
+  }
   const token = sequence;
   const parts = String(text)
     .split(/(?<=[।?!\n])\s*/u)
@@ -49,26 +52,38 @@ export function speak(text) {
     })
     .filter(Boolean);
   const next = () => {
-    if (token !== sequence || !parts.length) return;
+    if (token !== sequence) return;
+    if (!parts.length) {
+      onDone?.();
+      return;
+    }
     const u = new SpeechSynthesisUtterance(parts.shift());
     u.voice = voice;
     u.lang = locale();
     u.rate = 0.92;
     u.onend = next;
+    u.onerror = next;
     speechSynthesis.speak(u);
   };
   next();
 }
-export function speakGreeting() {
+export function speakGreeting(onDone) {
   stopAudio();
-  if (!unlocked) return;
+  if (!unlocked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+    onDone?.();
+    return;
+  }
   const token = sequence;
   const pairs = [
     [languages.hi.greetingHindi, 'hi-IN'],
     [languages.en.greetingEnglish, 'en-IN'],
   ];
   const next = () => {
-    if (token !== sequence || !pairs.length) return;
+    if (token !== sequence) return;
+    if (!pairs.length) {
+      onDone?.();
+      return;
+    }
     const [text, lang] = pairs.shift();
     const voices = window.speechSynthesis?.getVoices() || [];
     const voice = voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ||
@@ -78,6 +93,7 @@ export function speakGreeting() {
     if (voice) utterance.voice = voice;
     utterance.rate = 0.92;
     utterance.onend = next;
+    utterance.onerror = next;
     speechSynthesis.speak(utterance);
   };
   next();

@@ -98,8 +98,8 @@ api.post('/entries', requireAccount, (req, res) => {
           ? payStatus
           : previous?.pay_status || 'unpaid';
     db.prepare(
-      `INSERT INTO entries(account_id,work_date,day_fraction,pay_status,problems,transcript,confirmed) VALUES(?,?,?,?,?,?,1)
-      ON CONFLICT(account_id,work_date) DO UPDATE SET day_fraction=excluded.day_fraction,pay_status=excluded.pay_status,problems=excluded.problems,transcript=excluded.transcript,confirmed=1`,
+      `INSERT INTO entries(account_id,work_date,day_fraction,pay_status,problems,transcript,confirmed,holiday) VALUES(?,?,?,?,?,?,1,0)
+      ON CONFLICT(account_id,work_date) DO UPDATE SET day_fraction=excluded.day_fraction,pay_status=excluded.pay_status,problems=excluded.problems,transcript=excluded.transcript,confirmed=1,holiday=0`,
     ).run(id, date, dayFraction, status, JSON.stringify([...new Set(problems)]), transcript);
     if (payScope === 'lastWeek' && payStatus) {
       const { start, end } = weekOf(shiftDate(clock(req), -7));

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchConfirmation, matchHomeIntent, matchMorningIntent } from '../shared/voice-matcher.js';
+import {
+  matchConfirmation,
+  matchCorrectionField,
+  matchHomeIntent,
+  matchMorningIntent,
+  matchStartIntent,
+} from '../shared/voice-matcher.js';
 
 test('confirmation matcher accepts requested Hindi, Hinglish and English phrases', () => {
   for (const phrase of ['haan', 'ha', 'likh lo', 'likh le', 'sahi hai', 'theek hai', 'yes'])
@@ -25,4 +31,15 @@ test('home navigation accepts all four voice destinations', () => {
   assert.equal(matchHomeIntent('diary'), 'diary');
   assert.equal(matchHomeIntent('shikayat'), 'complaints');
   assert.equal(matchHomeIntent(''), null);
+});
+test('welcome start and correction field phrases are recognized without guessing', () => {
+  assert.equal(matchStartIntent('start'), 'start');
+  assert.equal(matchStartIntent('demo'), 'demo');
+  assert.equal(matchStartIntent('start demo'), null);
+  assert.equal(matchCorrectionField('half day'), 'dayFraction');
+  assert.equal(matchCorrectionField('payment'), 'payStatus');
+  assert.equal(matchCorrectionField('water issue'), 'problems');
+  assert.equal(matchCorrectionField('date'), 'date');
+  assert.equal(matchCorrectionField('week'), 'payScope');
+  assert.equal(matchCorrectionField('change it'), null);
 });

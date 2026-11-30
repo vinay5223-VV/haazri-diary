@@ -38,3 +38,24 @@ export function matchHomeIntent(transcript) {
   ].filter(([, phrases]) => phrases.some((phrase) => hasPhrase(text, phrase)));
   return intents.length === 1 ? intents[0][0] : null;
 }
+
+export function matchStartIntent(transcript) {
+  const text = normalizeSpeech(transcript);
+  const start = ['start', 'shuru', 'शुरू', 'new account', 'naya khata']
+    .some((phrase) => hasPhrase(text, phrase));
+  const demo = ['demo', 'sample', 'नमूना']
+    .some((phrase) => hasPhrase(text, phrase));
+  return start === demo ? null : start ? 'start' : 'demo';
+}
+
+export function matchCorrectionField(transcript) {
+  const text = normalizeSpeech(transcript);
+  const fields = [
+    ['dayFraction', ['day', 'din', 'aadha', 'adha', 'half', 'full', 'poora', 'पूरा']],
+    ['payStatus', ['payment', 'paisa', 'pay', 'पैसा']],
+    ['problems', ['problem', 'issue', 'paani', 'water', 'shade', 'दिक्कत', 'none']],
+    ['date', ['date', 'dinank', 'कौन सा दिन']],
+    ['payScope', ['week', 'hafta', 'हफ्ता']],
+  ].filter(([, words]) => words.some((word) => hasPhrase(text, word)));
+  return fields.length === 1 ? fields[0][0] : null;
+}

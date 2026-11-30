@@ -44,7 +44,7 @@ export const newDemo = db.transaction(() => {
     .get(template.id).d;
   if (last === shiftDate(weekOf(indiaToday()).start, -3)) {
     db.prepare(
-      'INSERT INTO entries SELECT ?,work_date,checkin_time,day_fraction,pay_status,problems,transcript,confirmed FROM entries WHERE account_id=?',
+      'INSERT INTO entries(account_id,work_date,checkin_time,day_fraction,pay_status,problems,transcript,confirmed,holiday) SELECT ?,work_date,checkin_time,day_fraction,pay_status,problems,transcript,confirmed,holiday FROM entries WHERE account_id=?',
     ).run(id, template.id);
     db.prepare(
       'INSERT INTO official_attendance SELECT ?,work_date,present FROM official_attendance WHERE account_id=?',

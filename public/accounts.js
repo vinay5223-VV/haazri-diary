@@ -11,6 +11,7 @@ import {
   home,
   welcome,
   navigate,
+  speakAndListen,
   complaints,
   notify,
   today,
@@ -18,6 +19,7 @@ import {
 } from './app.js';
 import { speak, recognize, chime } from './speech.js';
 import { matchPictureSpeech, matchYesNo, pictureNames } from '/shared/picture-matcher.js';
+import { matchConfirmation, matchHomeIntent, matchMorningIntent } from '/shared/voice-matcher.js';
 let flow = {},
   rate = 300,
   meter;
@@ -154,14 +156,11 @@ function requestPictureByVoice(step) {
   recognize(
     (transcript) => {
       mic?.classList.remove('is-listening');
-      const matched = matchPictureSpeech(transcript, voiceCandidates(step));
-      if (matched.status !== 'match') {
+      if (!offerVoiceMatch(step, transcript)) {
         notify(L.voiceWeak);
         speak(L.voiceWeak);
         return;
       }
-      flow.pendingVoice = { step, value: matched.value, label: matched.label };
-      confirmVoice(flow.pendingVoice);
     },
     (reason) => {
       mic?.classList.remove('is-listening');
@@ -170,6 +169,13 @@ function requestPictureByVoice(step) {
       speak(message);
     },
   );
+}
+function offerVoiceMatch(step, transcript) {
+  const matched = matchPictureSpeech(transcript, voiceCandidates(step));
+  if (matched.status !== 'match') return false;
+  flow.pendingVoice = { step, value: matched.value, label: matched.label };
+  confirmVoice(flow.pendingVoice);
+  return true;
 }
 actions.pictureMic = (step) => requestPictureByVoice(step);
 actions.voiceYes = async () => {
@@ -242,7 +248,7 @@ actions.pin = async (v) => {
   state.cfg = await api('config');
   state.sample = false;
   await navigate(state.intent);
-  speak(name + L.speechBreak + state.prompt);
+  speakAndListen(name + L.speechBreak + state.prompt);
 };
 async function settings() {
   meter = await api('meter');
@@ -273,7 +279,7 @@ actions.setRate = async () => {
   state.cfg.rate = rate;
   await settings();
   notify(L.rateSaved);
-  speak(L.rateSaved);
+  speakAndListen(L.rateSaved);
 };
 async function logout() {
   await api('logout', 'POST', {});
@@ -312,14 +318,53 @@ state.other = (key) => {
   if (key === 'morning')
     show(
       'morning',
-      panel('🌅', L.morning, `<p>${L.ownMorning}</p>${btn('checkin', L.check, '✓', 'primary')}`),
-      L.ownMorning,
+      panel('🌅', L.morning, `<p>${L.ownMorning}</p><div class="actions">${btn('checkin', L.check, '☀️', 'primary')}${btn('holiday', L.holiday, '🌴')}</div>`),
+      L.morningPrompt,
     );
 };
 actions.checkin = async () => {
   await api('checkin', 'POST', { asOf: today() });
   chime();
   showChecked();
+};
+actions.holiday = async () => {
+  await api('checkin', 'POST', { asOf: today(), holiday: true });
+  chime();
+  show('checked', panel('🌴', L.holidaySaved, `<p>${L.holidaySaved}</p>${btn('diary', L.diary, '📔', 'primary')}`), L.holidaySaved);
+};
+state.voiceRoutes = {
+  ...state.voiceRoutes,
+  account: (transcript) => {
+    const text = transcript.toLocaleLowerCase();
+    if (text.includes(L.newAccount.toLocaleLowerCase()) || /\b(register|create account|naya khata)\b/i.test(text))
+      actions.accountMode('register');
+    else if (text.includes(L.login.toLocaleLowerCase()) || /\b(login|sign in)\b/i.test(text))
+      actions.accountMode('login');
+    else return false;
+    return true;
+  },
+  worksite: (transcript) => offerVoiceMatch('site', transcript),
+  symbol: (transcript) => offerVoiceMatch('symbol', transcript),
+  pin: (transcript) => offerVoiceMatch('pin', transcript),
+  voiceConfirm: (transcript) => {
+    const answer = matchConfirmation(transcript);
+    if (answer === 'yes') actions.voiceYes();
+    else if (answer === 'no') actions.voiceNo();
+    else return false;
+    return true;
+  },
+  morning: (transcript) => {
+    const intent = matchMorningIntent(transcript);
+    if (intent === 'checkin') actions.checkin().catch((error) => notify(L[error.message] || L.server));
+    else if (intent === 'holiday') actions.holiday().catch((error) => notify(L[error.message] || L.server));
+    else return false;
+    return true;
+  },
+  checked: (transcript) => {
+    if (matchHomeIntent(transcript) !== 'diary') return false;
+    navigate('diary');
+    return true;
+  },
 };
 function showChecked() {
   show(
@@ -345,7 +390,7 @@ const change = async (id, status) => {
   await api('complaints/' + id, 'PATCH', { status, asOf: today() });
   await complaints();
   notify(L[status]);
-  speak(L[status]);
+  speakAndListen(L[status]);
 };
 actions.sent = (id) => change(id, 'shared');
 actions.resolve = (id) => change(id, 'resolved');

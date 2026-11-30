@@ -99,13 +99,25 @@ accounts.post('/rate', requireAccount, (req, res) => {
 });
 accounts.post('/checkin', requireAccount, (req, res) => {
   const date = clock(req),
-    id = req.account.id;
+    id = req.account.id,
+    holiday = req.body.holiday === true;
+  const existing = db.prepare('SELECT confirmed,day_fraction FROM entries WHERE account_id=? AND work_date=?').get(id, date);
+  if (holiday && existing?.confirmed && existing.day_fraction > 0)
+    return res.status(409).json({ error: 'alreadyWorked' });
   db.transaction(() => {
     quota(id, date);
-    db.prepare(
-      `INSERT INTO entries(account_id,work_date,checkin_time) VALUES(?,?,?)
- ON CONFLICT(account_id,work_date) DO UPDATE SET checkin_time=coalesce(checkin_time,excluded.checkin_time)`,
-    ).run(id, date, new Date().toISOString());
+    if (holiday)
+      db.prepare(
+        `INSERT INTO entries(account_id,work_date,day_fraction,pay_status,problems,transcript,confirmed,holiday)
+         VALUES(?,?,0,NULL,'[]','',1,1)
+         ON CONFLICT(account_id,work_date) DO UPDATE SET checkin_time=NULL,day_fraction=0,pay_status=NULL,
+         problems='[]',transcript='',confirmed=1,holiday=1`,
+      ).run(id, date);
+    else
+      db.prepare(
+        `INSERT INTO entries(account_id,work_date,checkin_time,holiday) VALUES(?,?,?,0)
+         ON CONFLICT(account_id,work_date) DO UPDATE SET checkin_time=coalesce(checkin_time,excluded.checkin_time),holiday=0`,
+      ).run(id, date, new Date().toISOString());
   })();
   res.json({ ok: true });
 });

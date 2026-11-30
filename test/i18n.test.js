@@ -20,6 +20,14 @@ test('language-first greeting includes both language prompts', () => {
   assert.equal(hi.languageHindi, 'हिन्दी');
   assert.equal(en.languageEnglish, 'English');
 });
+test('welcome narration explains language, phone, account, picture login and services', () => {
+  for (const phrase of ['पहले हिन्दी या English', 'मेरा फ़ोन', 'साझा फ़ोन', 'तीन गुप्त तस्वीरें', 'डेमो देखें', 'लॉग इन']) {
+    assert.ok(hi.howNarration.includes(phrase), `Hindi narration should include ${phrase}`);
+  }
+  for (const phrase of ['Hindi or English', 'My phone', 'Shared phone', 'three secret pictures', 'See demo', 'sign in', 'Complaints']) {
+    assert.ok(en.howNarration.includes(phrase), `English narration should include ${phrase}`);
+  }
+});
 test('both complaint variants preserve the same official record', () => {
   const w = { dates: ['2026-11-02'], days: 1, pending: 300, delayDays: 3, estimate: 0.45 };
   const hindi = complaintBody(w, null, null, 'hi').split('\n\n');

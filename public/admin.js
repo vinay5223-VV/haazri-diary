@@ -45,11 +45,18 @@ async function load() {
 }
 function render({ worksites, accounts }) {
   tools.innerHTML = `<button type="button" data-language="toggle">${L.toggle}</button>${button(L.adminLogout, 'logout')}`;
-  app.innerHTML = `<h1>${esc(L.adminTitle)}</h1><p>${esc(L.adminPrivacy)}</p><div class="adminSites">${worksites.map((site) => {
+  app.innerHTML = `<h1>${esc(L.adminTitle)}</h1><p>${esc(L.adminPrivacy)}</p><label for="adminSearch">${esc(L.adminSearch)}</label><input id="adminSearch" type="search" autocomplete="off" /><div class="adminSites">${worksites.map((site) => {
     const rows = accounts.filter((account) => account.worksite_id === site.id);
     return `<section class="panel adminSite"><h2>${esc(site.icon)} ${esc(L[site.icon] || site.label)} · ${esc(site.accountCount)} ${esc(L.adminAccounts)}</h2>${rows.length ? `<div class="adminRows">${rows.map((account) => `<article class="card"><h3>${esc(L[account.symbol] || account.symbol)}</h3><p>${esc(account.locked ? L.adminLocked : L.adminUnlocked)}</p><p>${esc(L.adminLastActive)}: ${esc(account.last_active_day || L.adminNever)}</p><p>${esc(L.adminEntries)}: <strong>${esc(account.entriesCount)} / 500</strong></p>${account.deleteRequested ? `<p>${esc(L.adminDeletePending)}</p>` : ''}<div class="actions">${account.locked ? button(L.adminUnlock, 'unlock', account.id) : ''}${button(L.adminResetPictures, 'reset', account.id)}${account.deleteRequested ? button(L.adminDelete, 'delete', account.id) : ''}</div></article>`).join('')}</div>` : `<p>${esc(L.adminEmpty)}</p>`}</section>`;
   }).join('')}</div>`;
 }
+app.addEventListener('input', (event) => {
+  if (event.target.id !== 'adminSearch') return;
+  const query = event.target.value.trim().toLocaleLowerCase();
+  app.querySelectorAll('.adminRows .card').forEach((card) => {
+    card.hidden = query && !card.querySelector('h3')?.textContent.toLocaleLowerCase().includes(query);
+  });
+});
 document.addEventListener('click', async (event) => {
   const languageButton = event.target.closest('[data-language]');
   if (languageButton) {
@@ -71,6 +78,8 @@ document.addEventListener('click', async (event) => {
       await call('logout', 'POST', {});
       login();
     } else {
+      const confirmText = action === 'unlock' ? L.adminConfirmUnlock : action === 'reset' ? L.adminConfirmReset : L.adminConfirmDelete;
+      if (!window.confirm(confirmText)) return;
       const method = action === 'delete' ? 'DELETE' : 'POST';
       const path = action === 'unlock' ? `accounts/${id}/unlock` : action === 'reset' ? `accounts/${id}/reset-pictures` : `accounts/${id}`;
       await call(path, method, {});

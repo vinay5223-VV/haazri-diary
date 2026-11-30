@@ -8,6 +8,7 @@ const shell = [
   '/i18n.js',
   '/speech.js',
   '/shared/parser.js',
+  '/shared/picture-matcher.js',
   '/manifest.json',
 ];
 self.addEventListener('install', (e) =>

@@ -1,4 +1,4 @@
-import { L, language, siteIcons, pictureIcons } from './i18n.js';
+import { L, language, languages, siteIcons, pictureIcons } from './i18n.js';
 import {
   state,
   show,
@@ -17,6 +17,7 @@ import {
   esc,
 } from './app.js';
 import { speak, recognize, chime } from './speech.js';
+import { matchPictureSpeech, matchYesNo, pictureNames } from '/shared/picture-matcher.js';
 let flow = {},
   rate = 300,
   meter;
@@ -33,44 +34,49 @@ state.accountPage = () =>
     ),
     L.chooseAccount,
   );
-actions.accountMode = (mode) => {
-  flow = { mode };
+function showWorksitePicker(prompt = L.site) {
   show(
     'worksite',
     panel(
       '🌾',
       L.site,
-      choice(
-        'site',
-        siteIcons.map((s, i) => [i + 1, L[s], s]),
-      ),
+      choice('site', siteIcons.map((s, i) => [i + 1, L[s], s])) + voiceButton('site'),
     ),
-    L.site,
+    prompt,
   );
+}
+actions.accountMode = (mode) => {
+  flow = { mode };
+  showWorksitePicker();
 };
-actions.site = async (v) => {
-  flow.worksite = +v;
-  const list = await api('symbols?worksite=' + v + '&mode=' + flow.mode);
+function showSymbolPicker(prompt = L.symbol) {
+  const list = flow.symbolOptions || [];
   show(
     'symbol',
     panel(
       '🌼',
       L.symbol,
       list.length
-        ? choice(
-            'symbol',
-            list.map(([s]) => [s, L[s], s]),
-          )
+        ? choice('symbol', list.map(([s]) => [s, L[s], s])) + voiceButton('symbol')
         : '<p>' + L.noSymbols + '</p>',
     ),
-    list.length ? L.symbol : L.noSymbols,
+    prompt,
   );
+}
+actions.site = async (v) => {
+  flow.worksite = +v;
+  const list = await api('symbols?worksite=' + v + '&mode=' + flow.mode);
+  flow.symbolOptions = list;
+  showSymbolPicker(list.length ? L.symbol : L.noSymbols);
 };
 actions.symbol = (v) => {
   flow.symbol = v;
   flow.pin = [];
   flow.first = null;
-  pinPage(L[v] + L.speechBreak + L.pin);
+  pinPage(
+    L[v] + L.speechBreak + L.pin +
+      (flow.mode === 'login' ? L.speechBreak + L.recoveryInfo : ''),
+  );
 };
 function shuffle(items) {
   const a = [...items];
@@ -85,19 +91,121 @@ function pinPage(prompt = '') {
   const grid = shuffle(pictureIcons)
     .map((v) => `<button data-act="pin" data-val="${v}" aria-label="${L[v]}">${v}</button>`)
     .join('');
+  const dots = Array.from({ length: 3 }, (_, i) =>
+    `<span class="${i < flow.pin.length ? 'filled' : ''}" aria-hidden="true"></span>`,
+  ).join('');
+  const recovery = flow.mode === 'login' ? `<p class="note">${L.recoveryInfo}</p>` : '';
   show(
     'pin',
     panel(
       '🔐',
       title,
-      `<p aria-hidden="true">${'● '.repeat(flow.pin.length)}${'○ '.repeat(3 - flow.pin.length)}</p><div class="pinGrid">${grid}</div>${btn('pinUndo', L.undo)}`,
+      `<div class="pinProgress" aria-label="${L.pinProgress}">${dots}</div><div class="pinGrid">${grid}</div>${voiceButton('pin')}${recovery}<div class="actions">${btn('pinUndo', L.undo)}${btn('pinBack', L.back)}</div>`,
     ),
-    prompt || title,
+    prompt || (flow.mode === 'login' ? title + L.speechBreak + L.recoveryInfo : title),
   );
 }
+function voiceButton(step) {
+  return `<div class="pictureVoice">${btn('pictureMic', L.voiceMic, '🎙️', 'primary', step)}<small>${L.voiceFallback}</small></div>`;
+}
+function namesFor(value, extra = []) {
+  return [...new Set([
+    ...extra,
+    languages.hi[value],
+    languages.en[value],
+    ...pictureNames(value),
+  ].filter(Boolean))];
+}
+function voiceCandidates(step) {
+  if (step === 'site')
+    return siteIcons.map((icon, i) => ({
+      value: String(i + 1),
+      label: L[icon],
+      names: namesFor(icon),
+    }));
+  if (step === 'symbol')
+    return (flow.symbolOptions || []).map(([value, label]) => ({
+      value,
+      label: L[value],
+      names: namesFor(value, [label]),
+    }));
+  return pictureIcons.map((value) => ({ value, label: L[value], names: namesFor(value) }));
+}
+function renderPicker(step, prompt = '') {
+  if (step === 'site') return showWorksitePicker(prompt || L.site);
+  if (step === 'symbol') return showSymbolPicker(prompt || L.symbol);
+  return pinPage(prompt);
+}
+function confirmVoice(pending) {
+  const prompt = L.voiceConfirm.replace('{picture}', pending.label);
+  show(
+    'voiceConfirm',
+    panel(
+      '🗣️',
+      L.voiceConfirmTitle,
+      `<p class="voiceQuestion">${prompt}</p><div class="actions">${btn('voiceYes', L.yes, '✓', 'primary')}${btn('voiceNo', L.no, '↩')}${btn('voiceConfirmMic', L.voiceMic, '🎙️')}</div><p class="note">${L.voiceConfirmHint}</p>`,
+    ),
+    prompt,
+  );
+}
+function requestPictureByVoice(step) {
+  recognize(
+    (transcript) => {
+      const matched = matchPictureSpeech(transcript, voiceCandidates(step));
+      if (matched.status !== 'match') {
+        notify(L.voiceWeak);
+        speak(L.voiceWeak);
+        return;
+      }
+      flow.pendingVoice = { step, value: matched.value, label: matched.label };
+      confirmVoice(flow.pendingVoice);
+    },
+    (reason) => {
+      const message = reason === 'unavailable' ? L.voiceUnavailable : L.voiceWeak;
+      notify(message);
+      speak(message);
+    },
+  );
+}
+actions.pictureMic = (step) => requestPictureByVoice(step);
+actions.voiceYes = async () => {
+  const pending = flow.pendingVoice;
+  if (!pending) return renderPicker('pin');
+  flow.pendingVoice = null;
+  await actions[pending.step](pending.value);
+};
+actions.voiceNo = () => {
+  const step = flow.pendingVoice?.step || 'pin';
+  flow.pendingVoice = null;
+  renderPicker(step, L.voiceWeak);
+};
+actions.voiceConfirmMic = () =>
+  recognize(
+    (transcript) => {
+      const answer = matchYesNo(transcript);
+      if (answer === 'yes') actions.voiceYes();
+      else if (answer === 'no') actions.voiceNo();
+      else {
+        notify(L.voiceAnswerWeak);
+        speak(L.voiceAnswerWeak);
+      }
+    },
+    () => {
+      notify(L.voiceUnavailable);
+      speak(L.voiceUnavailable);
+    },
+  );
 actions.pinUndo = () => {
   flow.pin = [];
   pinPage();
+};
+actions.pinBack = () => {
+  flow.pin = [];
+  if (flow.first) {
+    flow.first = null;
+    return pinPage(L.pin);
+  }
+  return showSymbolPicker();
 };
 actions.pin = async (v) => {
   flow.pin.push(v);
@@ -280,6 +388,7 @@ state.refreshAccount = (name) => {
     worksite: () => actions.accountMode(flow.mode),
     symbol: () => actions.site(flow.worksite),
     pin: () => pinPage(),
+    voiceConfirm: () => flow.pendingVoice ? confirmVoice(flow.pendingVoice) : pinPage(),
     settings: settingsView,
     delete: actions.deleteAsk,
     morning: () => state.other('morning'),
@@ -287,4 +396,12 @@ state.refreshAccount = (name) => {
     follow: () => actions.follow(state.followId),
   };
   return views[name]?.();
+};
+const originalBack = actions.back;
+actions.back = () => {
+  if (state.screen === 'voiceConfirm') return actions.voiceNo();
+  if (state.screen === 'pin') return actions.pinBack();
+  if (state.screen === 'symbol') return showWorksitePicker();
+  if (state.screen === 'worksite') return state.accountPage();
+  return originalBack();
 };

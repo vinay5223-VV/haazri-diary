@@ -870,6 +870,202 @@ textarea {
     min-height: 112px;
   }
 }
+
+/* Center the worker experience in a phone-sized frame at every viewport. */
+:root {
+  --ink: #203b34;
+  --green: #176b50;
+  --green-deep: #124737;
+  --teal: #237d78;
+  --soft: #e7f1e9;
+  --paper: #fbf7ef;
+  --line: #dce5dc;
+  --yellow: #f7b744;
+  --muted: #64776f;
+  --paid: #21805d;
+  --half: #c58012;
+  --unpaid: #b8484b;
+  --shadow-card: 0 12px 26px #1b493018, 0 2px 6px #1b49300c;
+  color: var(--ink);
+  background: #e8f0eb;
+}
+body:has(.appShell) {
+  min-height: 100vh;
+  padding: 0;
+  background: radial-gradient(ellipse at 18% 8%, #fdf7e8 0, transparent 45%),
+    linear-gradient(145deg, #e9f2ed, #dcebe6 55%, #eef1e8);
+}
+.appShell {
+  width: min(100%, 430px);
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: clip;
+  background: var(--paper);
+  box-shadow: 0 24px 80px #153b302c, 0 3px 12px #153b3017;
+}
+.appShell header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  color: white;
+  background: linear-gradient(115deg, var(--green-deep), var(--green) 56%, var(--teal));
+  border: 0;
+  box-shadow: 0 8px 24px #123d2b26;
+}
+.appShell .top,
+.appShell main,
+.appShell footer {
+  max-width: none;
+  padding-inline: 20px;
+}
+.appShell .top { min-height: 76px; backdrop-filter: blur(14px); }
+.appShell .brand strong,
+.appShell .brand small,
+.appShell .top nav button { color: white; }
+.appShell .mark {
+  color: var(--green-deep);
+  border-color: #ffffffa6;
+  background: var(--yellow);
+  box-shadow: 0 3px 10px #092b2040;
+}
+.appShell main {
+  flex: 1;
+  width: 100%;
+  padding-top: 24px;
+  padding-bottom: 26px;
+}
+.appShell .workspace {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+}
+.appShell #sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  width: min(100%, 430px);
+  margin: auto;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  gap: 4px;
+  border: 1px solid #dce8df;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: #fffffff0;
+  box-shadow: 0 -8px 28px #173b3016;
+  backdrop-filter: blur(18px);
+}
+.appShell #sections button {
+  min-width: 0;
+  min-height: 58px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.76rem;
+}
+.appShell #sections button[aria-current='page'] {
+  color: var(--green-deep);
+  background: #e4f1e8;
+  box-shadow: inset 0 0 0 1px #cfe2d4;
+}
+.appShell #sections span { font-size: 1.12rem; }
+.appShell footer { padding-bottom: 84px; }
+.appShell #notice:not(:empty) { bottom: 82px; }
+.appShell button,
+.appShell summary,
+.appShell .action { border-radius: 18px; box-shadow: 0 5px 14px #153c2b12; }
+.appShell .panel,
+.appShell .card,
+.appShell .hero,
+.appShell .howStrip,
+.appShell .heroHome { border-radius: 24px; box-shadow: var(--shadow-card); }
+.appShell .tiles,
+.appShell .complaintGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.appShell .tile {
+  min-height: 154px;
+  padding: 18px;
+  align-items: start;
+  justify-items: start;
+  border: 0;
+  border-radius: 24px;
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+.appShell .tile:nth-child(1) { background: linear-gradient(145deg, #fff0c8, #ffdf93); }
+.appShell .tile:nth-child(2) { background: linear-gradient(145deg, #def1df, #bfe5cb); }
+.appShell .tile:nth-child(3) { background: linear-gradient(145deg, #e1efff, #c9dfff); }
+.appShell .tile:nth-child(4) { background: linear-gradient(145deg, #ffe3e2, #f7c8cc); }
+.appShell .tile .big { font-size: 2rem; }
+.appShell .tile strong { font-size: 1.05rem; }
+.appShell .tile small { color: #4b6258; }
+.appShell .heroHome {
+  margin-bottom: 18px;
+  padding: 24px;
+  color: white;
+  background: linear-gradient(135deg, var(--green-deep), var(--green) 60%, var(--teal));
+}
+.appShell .heroHome .overline { color: #d7efdc; }
+.appShell .heroHome h1 { margin: 12px 0 5px; font-size: 2rem; }
+.appShell .heroHome p { margin-bottom: 0; color: #e2f1e8; }
+.appShell .languageChoice { min-height: 136px; font-size: 1.4rem; }
+.appShell .howSteps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.appShell .ledger { display: flex; flex-direction: column; gap: 14px; }
+.appShell .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.appShell .stat { border-radius: 18px; background: #f1f6f0; }
+.appShell .calendar { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.appShell .calendar button { min-width: 0; min-height: 48px; padding: 4px 1px; border-radius: 12px; }
+.appShell .calendar button.blank { background: #f1f0e9; color: #839087; }
+.appShell .calendar button[aria-label*="full"] { background: #d7efdf; }
+.appShell .calendar button[aria-label*="half"] { background: #fff0cd; }
+.appShell .calendar button[aria-label*="unpaid"] { box-shadow: inset 0 -3px var(--unpaid); }
+.appShell .chip { border-radius: 999px; }
+.appShell textarea { min-height: 140px; border-radius: 18px; }
+.appShell .mic {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  min-width: 104px;
+  margin: 20px;
+  border-radius: 50%;
+  font-size: 2rem;
+  box-shadow: 0 0 0 10px #1a76501c, 0 0 0 20px #1a76500c, 0 12px 30px #144b3333;
+}
+.appShell .mic.is-listening { animation: mic-pulse 1.4s ease-out infinite; }
+.appShell .mic.is-listening:after {
+  content: '';
+  position: absolute;
+  inset: auto 28px 18px;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, #fff 0 3px, transparent 3px 7px);
+  animation: wave 0.7s ease-in-out infinite alternate;
+}
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 16px #1a76501c, 0 0 0 30px #1a76500c, 0 12px 30px #144b3333; } }
+@keyframes wave { to { transform: scaleY(0.45); } }
+@media (min-width: 601px) {
+  .appShell { min-height: min(920px, calc(100vh - 48px)); margin-block: 24px; border-radius: 32px; }
+  .appShell #sections { bottom: max(24px, calc((100vh - 920px) / 2)); border-radius: 20px 20px 32px 32px; }
+  .appShell #notice:not(:empty) { bottom: max(98px, calc((100vh - 920px) / 2 + 74px)); }
+}
+@media (max-width: 380px) {
+  .appShell .top, .appShell main, .appShell footer { padding-inline: 14px; }
+  .appShell .tile { min-height: 136px; padding: 13px; }
+  .appShell .howSteps { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .appShell .mic.is-listening { animation: none; }
+}
 @media print {
   header,
   footer,

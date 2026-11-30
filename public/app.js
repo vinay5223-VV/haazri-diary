@@ -549,6 +549,7 @@ export const actions = {
       asOf: today(),
     });
     chime();
+    state.editingDate = false;
     await diary();
     notify(L.saved);
     speakAndListen(L.saved + ' ' + state.prompt);
@@ -569,7 +570,7 @@ export const actions = {
       panel(
         '🗓️',
         dateLabel(d, true),
-        `<div class="chips">${ks.map(chip).join('') || L.noEntry}</div>${mismatch ? '<p>🚩 ' + L.mismatch + ' · ' + L.simulated + '</p>' : ''}${btn('diary', L.diary, '🗓️')}`,
+        `<div class="chips">${ks.map(chip).join('') || L.noEntry}</div>${mismatch ? '<p>🚩 ' + L.mismatch + ' · ' + L.simulated + '</p>' : ''}${r?.confirmed ? btn('editEntry', L.editEntry, '✏️', 'primary') : ''}${btn('diary', L.diary, '🗓️')}`,
       ),
       [
         dateLabel(d),
@@ -582,6 +583,20 @@ export const actions = {
     );
   },
   diary,
+  editEntry: () => {
+    const r = state.rows.find((x) => x.work_date === state.selectedDate);
+    if (!r?.confirmed) return;
+    state.entry = {
+      date: r.work_date,
+      dayFraction: r.day_fraction,
+      payStatus: r.pay_status,
+      payScope: 'entry',
+      problems: r.problems,
+    };
+    state.transcript = r.transcript || '';
+    state.editingDate = true;
+    actions.correct();
+  },
   draft: (v) => makeDraft('pay', v),
   facility: (v) => makeDraft('facility', v),
   sample: () => {
@@ -643,6 +658,11 @@ state.voiceRoutes = {
       input.value = [input.value.trim(), transcript.trim()].filter(Boolean).join(' ');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    return true;
+  },
+  day: (transcript) => {
+    if (!/\b(edit|change|badlo|badalna)\b|बदलो|बदलें/i.test(transcript)) return false;
+    actions.editEntry();
     return true;
   },
 };

@@ -8,7 +8,7 @@ import {
   dateLabel,
   fractionKey,
 } from './i18n.js';
-import { speak, stopAudio, recognize, chime, activeVoice } from './speech.js';
+import { speak, speakGreeting, stopAudio, recognize, chime, activeVoice } from './speech.js';
 import { shiftDate, parseEntry } from '/shared/parser.js';
 
 let preference;
@@ -27,6 +27,7 @@ export const state = {
   transcript: '',
   tries: 0,
   intent: 'home',
+  replayGreeting: false,
 };
 export const esc = (v) =>
   String(v ?? '').replace(
@@ -58,11 +59,12 @@ export function notify(text) {
   clearTimeout(timer);
   timer = setTimeout(() => (el.textContent = ''), 4200);
 }
-export function show(name, html, prompt) {
+export function show(name, html, prompt, bilingualReplay = false) {
   state.leavingScreen?.();
   stopAudio();
   state.screen = name;
   state.prompt = prompt;
+  state.replayGreeting = bilingualReplay;
   document.documentElement.lang = language;
   document.querySelector('#brand').textContent = L.brand;
   document.querySelector('#latin').textContent = language === 'hi' ? L.latin : '';
@@ -103,7 +105,7 @@ export function show(name, html, prompt) {
     `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;
   voiceAvailability();
   window.scrollTo(0, 0);
-  speak(prompt);
+  bilingualReplay ? speakGreeting() : speak(prompt);
 }
 const keys = ['morning', 'evening', 'diary', 'complaints'];
 function voiceAvailability() {
@@ -139,6 +141,15 @@ export function welcome() {
     'welcome',
     `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
     L.intro,
+    true,
+  );
+}
+function languageStart() {
+  show(
+    'languageStart',
+    `<section class="languageStart"><span class="overline">${L.brand}</span><h1>${L.languagePrompt}</h1><div class="languageChoices">${btn('chooseLanguage', L.languageHindi, '🔊', 'languageChoice', 'hi')}${btn('chooseLanguage', L.languageEnglish, '🔊', 'languageChoice', 'en')}</div><p class="note">${L.languageGreetingHint}</p></section>`,
+    L.languagePrompt,
+    true,
   );
 }
 function consent(mode) {
@@ -343,7 +354,14 @@ export async function navigate(key) {
   return state.other?.(key);
 }
 export const actions = {
-  replay: () => speak(state.prompt),
+  replay: () => (state.replayGreeting ? speakGreeting() : speak(state.prompt)),
+  chooseLanguage: (code) => {
+    selectLanguage(code);
+    try {
+      localStorage.setItem('haazri-language', language);
+    } catch {}
+    welcome();
+  },
   language: switchLanguage,
   back: () => (state.cfg.signedIn ? home() : welcome()),
   start: () => {
@@ -484,7 +502,7 @@ document.querySelector('#brand').textContent = L.brand;
 document.querySelector('#latin').textContent = L.latin;
 export async function boot() {
   state.cfg = await api('config');
-  state.cfg.signedIn ? home() : welcome();
+  state.cfg.signedIn ? home() : preference ? welcome() : languageStart();
 }
 state.parseText = parse;
 state.applyEntry = (entry, text) => {
@@ -502,6 +520,7 @@ async function switchLanguage() {
   document.querySelector('#notice').textContent = '';
   const views = {
     welcome,
+    languageStart,
     home,
     consent: () => consent(state.mode),
     evening: () => entryPage(),

@@ -192,6 +192,41 @@ button[disabled] {
 .hero .actions button {
   padding-inline: 22px;
 }
+.languageStart {
+  min-height: 58vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+  padding: clamp(20px, 5vw, 64px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: linear-gradient(140deg, #fffef9, #e1ecdd);
+  box-shadow: 0 18px 48px #173b3014;
+}
+.languageStart h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+.languageChoices {
+  width: min(100%, 760px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 8px 0;
+}
+.languageChoice {
+  min-height: 144px;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  border: 2px solid #9bb69d;
+  background: #fffef9;
+  box-shadow: 0 10px 24px #173b3017;
+}
+.languageChoice:hover {
+  border-color: var(--green);
+  transform: translateY(-2px);
+}
 .art {
   position: relative;
   display: grid;
@@ -701,6 +736,14 @@ textarea {
   .top nav button {
     padding: 5px;
     min-width: 64px;
+  }
+}
+@media (max-width: 420px) {
+  .languageChoices {
+    grid-template-columns: 1fr;
+  }
+  .languageChoice {
+    min-height: 112px;
   }
 }
 @media print {

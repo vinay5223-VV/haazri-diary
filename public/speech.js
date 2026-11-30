@@ -1,4 +1,4 @@
-import { language, locale } from './i18n.js';
+import { language, locale, languages } from './i18n.js';
 let active,
   sequence = 0,
   unlocked = false;
@@ -56,6 +56,29 @@ export function speak(text) {
     u.rate = 0.92;
     u.onend = next;
     speechSynthesis.speak(u);
+  };
+  next();
+}
+export function speakGreeting() {
+  stopAudio();
+  if (!unlocked) return;
+  const token = sequence;
+  const pairs = [
+    [languages.hi.greetingHindi, 'hi-IN'],
+    [languages.en.greetingEnglish, 'en-IN'],
+  ];
+  const next = () => {
+    if (token !== sequence || !pairs.length) return;
+    const [text, lang] = pairs.shift();
+    const voices = window.speechSynthesis?.getVoices() || [];
+    const voice = voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ||
+      voices.find((v) => v.lang.split(/[-_]/)[0].toLowerCase() === lang.slice(0, 2));
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = lang;
+    if (voice) utterance.voice = voice;
+    utterance.rate = 0.92;
+    utterance.onend = next;
+    speechSynthesis.speak(utterance);
   };
   next();
 }

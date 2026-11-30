@@ -14,6 +14,12 @@ test('stored language takes precedence over browser locale', () => {
   assert.equal(initialLanguage('en', 'hi'), 'en');
   assert.equal(initialLanguage('hi', 'en-US'), 'hi');
 });
+test('language-first greeting includes both language prompts', () => {
+  assert.equal(hi.greetingHindi, 'Namaste. Hindi ke liye dabaiye.');
+  assert.equal(en.greetingEnglish, 'Press for English.');
+  assert.equal(hi.languageHindi, 'हिन्दी');
+  assert.equal(en.languageEnglish, 'English');
+});
 test('both complaint variants preserve the same official record', () => {
   const w = { dates: ['2026-11-02'], days: 1, pending: 300, delayDays: 3, estimate: 0.45 };
   const hindi = complaintBody(w, null, null, 'hi').split('\n\n');

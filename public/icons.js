@@ -1,7 +1,9 @@
 const glyphs = {
   '☀️': 'sun', '🌅': 'sun', '🎙️': 'mic', '🗓️': 'calendar', '📆': 'calendar',
-  '✎': 'write', '🪙': 'coin', '💧': 'water', '✓': 'check', '✅': 'check',
-  '✕': 'close', '❌': 'close', '🔊': 'speaker',
+  '✎': 'write', '✏️': 'draft', '🪙': 'coin', '💧': 'water', '✓': 'check', '✅': 'check',
+  '✕': 'close', '❌': 'close', '🔊': 'speaker', '✉️': 'complaint', '📨': 'complaint',
+  '⚙️': 'settings', '🌤️': 'half', '🌙': 'moon', '🚫': 'unpaid', '🌳': 'tree',
+  '🩹': 'first_aid', '🚶': 'far', '📤': 'shared', '👌': 'none',
 };
 const paths = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
@@ -13,6 +15,17 @@ const paths = {
   check: '<path d="m5 12 4 4L19 6"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   speaker: '<path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2-9a9 9 0 0 1 0 12"/>',
+  complaint: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z"/>',
+  half: '<path d="M4 15a4 4 0 0 1 4-4h1a6 6 0 0 1 11 2 3 3 0 0 1 0 6H7a3 3 0 0 1-3-4Z"/><path d="M12 2v3m-7.1-.1L7 7m10-2.1L15 7"/>',
+  moon: '<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/>',
+  unpaid: '<circle cx="12" cy="12" r="9"/><path d="m7 7 10 10"/>',
+  tree: '<path d="m12 2 7 9h-4l5 7H4l5-7H5l7-9Zm0 16v4"/>',
+  first_aid: '<path d="m10 3 11 11-7 7L3 10l7-7Z"/><path d="m11 8-3 3m6 1-3 3m4-10-3 3"/>',
+  far: '<circle cx="13" cy="4" r="2"/><path d="m11 8-3 5 4 2 2-4 3 3-1 5m-7-5-3 7m6-4 4 4"/>',
+  draft: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  shared: '<path d="M12 16V3m-5 5 5-5 5 5"/><path d="M5 13v7h14v-7"/>',
+  none: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
 };
 export function iconMarkup(value) {
   const name = glyphs[value];
@@ -20,4 +33,5 @@ export function iconMarkup(value) {
     ? `<svg class="icon icon-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]}</svg>`
     : symbolIcons.includes(value) ? value : '';
 }
-import { symbolIcons } from './i18n.js';
+import { icon, symbolIcons } from './i18n.js';
+export const usedIconGlyphs = [...new Set([...Object.values(icon), '⚙️'])];

@@ -150,14 +150,10 @@ export function show(name, html, prompt, bilingualReplay = false) {
   bar.innerHTML = keys
     .map(
       (k) =>
-        `<button data-act="tile" data-val="${k}" ${active === k ? 'aria-current="page"' : ''}><span>${iconMarkup(icon[k])}</span>${L[k]}</button>`,
+        `<button data-act="tile" data-val="${k}" ${active === k ? 'aria-current="page"' : ''}><span>${iconMarkup(icon[k])}</span><small>${L['nav' + k[0].toUpperCase() + k.slice(1)]}</small></button>`,
     )
     .join('');
-  nav.innerHTML =
-    (name !== 'welcome' && name !== 'home' ? btn('back', L.back) : '') +
-    (name === 'home' ? btn('settings', L.settings, '⚙', 'listen') : '') +
-    btn('replay', L.listen, '🔊', 'listen') +
-    btn('language', L.toggle, '', 'language');
+  nav.innerHTML = btn('replay', L.listen, '🔊', 'listen') + btn('language', L.toggle, '', 'language');
   const languageButton = nav.querySelector('[data-act=language]');
   languageButton.innerHTML = L.toggle
     .split(' | ')
@@ -167,7 +163,7 @@ export function show(name, html, prompt, bilingualReplay = false) {
     })
     .join(' | ');
   languageButton.setAttribute('aria-label', L.language + ' · ' + L.toggle);
-  app.innerHTML = html;
+  app.innerHTML = (name !== 'welcome' && name !== 'home' ? `<div class="screenToolbar">${btn('back', L.back)}</div>` : '') + html;
   document.querySelector('#foot').innerHTML =
     `<span>▣ &nbsp;${L.proof}</span><span>${L.scheme}</span><small id="voiceAvailability"></small>`;
   voiceAvailability();
@@ -244,7 +240,7 @@ function consent(mode) {
 export function home() {
   show(
     'home',
-    `<section class="heroHome"><span class="overline">${state.cfg.demo ? L.sample : L.actual} · ${dateLabel(today(), true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p><p class="homeSpokenPrompt">${L.homePrompt}</p><button class="homeMic primary" data-act="tile" data-val="evening" aria-label="${L.say}">${iconMarkup('🎙️')}</button></section>${tiles()}`,
+    `<section class="heroHome"><button class="settingsGear" data-act="settings" aria-label="${L.settings}" title="${L.settings}">${iconMarkup('⚙️')}</button><span class="overline">${state.cfg.demo ? L.sample : L.actual} · ${dateLabel(today(), true)}</span><h1>${L.hello}!</h1><p>${L.ready}</p><p class="homeSpokenPrompt">${L.homePrompt}</p><button class="homeMic primary" data-act="tile" data-val="evening" aria-label="${L.say}">${iconMarkup('🎙️')}</button></section>${tiles()}`,
     L.ready,
   );
 }

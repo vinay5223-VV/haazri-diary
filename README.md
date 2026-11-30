@@ -2,7 +2,7 @@
 
 [![Docker CI](https://github.com/vinay5223-VV/haazri-diary/actions/workflows/docker.yml/badge.svg)](https://github.com/vinay5223-VV/haazri-diary/actions/workflows/docker.yml)
 
-**Live demo:** _add HTTPS link here_
+**Live demo:** https://haazri-diary.onrender.com
 
 A voice-first Hindi/English diary for rural workers in India's VB-G RAM G job scheme. Speak your day, hear it read back, confirm by voice, and track wages. If pay is late, the app prepares a complaint you can listen to, print or share. No phone numbers, OTPs or IDs are ever asked.
 

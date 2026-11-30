@@ -10,24 +10,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build and start
-        run: docker compose up --build -d
-      - name: Health check and tests
+      - name: Build, smoke check and test
         shell: bash
         run: |
           set -euo pipefail
-          cleanup() { docker compose down; }
+          cleanup() {
+            result=$?
+            if [ "$result" -ne 0 ]; then docker compose logs || true; fi
+            docker compose down || true
+            exit "$result"
+          }
           trap cleanup EXIT
-          for attempt in $(seq 1 60); do
+          docker compose up --build -d
+          healthy=false
+          for attempt in $(seq 1 45); do
             if curl --fail --silent http://127.0.0.1:3000/health; then
-              echo
-              docker compose exec -T app node --test
-              exit 0
+              healthy=true
+              break
             fi
             sleep 2
           done
-          echo "Health check timed out" >&2
-          exit 1
-      - name: Stop services
-        if: always()
-        run: docker compose down
+          if [ "$healthy" != true ]; then echo "Health check timed out after 90 seconds" >&2; exit 1; fi
+          html=$(curl --fail --silent http://127.0.0.1:3000/)
+          printf '%s' "$html" | grep -q 'id="app"'
+          app=$(curl --fail --silent http://127.0.0.1:3000/app.js)
+          printf '%s' "$app" | grep -q 'languageStart'
+          i18n=$(curl --fail --silent http://127.0.0.1:3000/i18n.js)
+          printf '%s' "$i18n" | grep -q 'Choose your language'
+          docker compose exec -T app node --test

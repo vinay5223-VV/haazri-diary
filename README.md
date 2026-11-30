@@ -1,5 +1,9 @@
 # HAAZRI DIARY · हाज़िरी डायरी
 
+[![Docker CI](https://github.com/vinay5223-VV/haazri-diary/actions/workflows/docker.yml/badge.svg)](https://github.com/vinay5223-VV/haazri-diary/actions/workflows/docker.yml)
+
+Live demo: _add the deployed HTTPS link here._
+
 A voice-first Hindi and English work diary for a civic-services hackathon. A worker records a day, checks the spoken interpretation, confirms it and sees their wage balance. An overdue week can become a bilingual complaint they can listen to, print or share.
 
 ## Run
@@ -26,6 +30,12 @@ npm start
 
 The backend uses Express and better-sqlite3. The browser loads ES modules directly. Use the same Node major version for installing native dependencies and running the server.
 
+## Supervisor admin
+
+Open `/admin` for the separate supervisor login. Set `ADMIN_PASSPHRASE` in the environment before starting the server. For the clearly labelled **DEMO deployment only**, use `HAAZRI-DEMO-SUPERVISOR` as the passphrase. Do not use that demo passphrase for real worker data. If `ADMIN_PASSPHRASE` is unset, the first run creates a random passphrase, stores its scrypt hash and salt in `data/admin.key`, and prints the passphrase once in the server log; save it before closing that log.
+
+The admin page shows per-worksite account counts, picture symbols, locked/unlocked state, last-active day and an entries meter. It does not expose diary contents, transcripts or complaints. A worker can request account deletion from Settings; the supervisor can delete only after that request. Unlock, picture reset and deletion actions are written to an audit table that contains action, worksite, symbol and timestamp, with no worker name or diary content. Worker and admin sessions use separate signed cookies.
+
 ## Deploy a free HTTPS demo
 
 Both free hosts use ephemeral disks, so saved accounts and diary entries can be lost when an instance restarts or redeploys. The server idempotently seeds the sample worksites and demo diaries every time it starts with an empty database. Keep the demo free of real personal records.
@@ -40,14 +50,12 @@ Both free hosts use ephemeral disks, so saved accounts and diary entries can be 
 
 1. Create a new Space and select the **Docker** SDK.
 2. Upload or connect this repository, keeping the root `Dockerfile`.
-3. Set the Space port to **7860**. The Docker image defaults to port 7860 and honors a supplied `PORT`.
+3. Set the Space port to **7860** and set `PORT=7860` in the Space variables. The server listens on `0.0.0.0` and honors the supplied `PORT` (the image defaults to 3000 for local Compose).
 4. Open the HTTPS Space URL. Space storage is ephemeral; sample data is seeded again after a cold start.
-
-Live demo: _add the deployed HTTPS link here._
 
 ## Language and layout
 
-On first visit, a Hindi browser opens in Hindi. Other browser languages open in English. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language.
+On first visit, choose Hindi or English on the welcome screen. The first tap sets and saves the language, then speaks the welcome greeting in both languages. Use **हिं | EN** on any screen to switch labels, picture names, recognition and read-aloud. The choice persists on this device. Switching during an entry or picture sign-in keeps your progress. The parser accepts English, Devanagari and Roman Hinglish in either language.
 
 Phones have a bottom navigation bar, tablets use two-column card grids and desktops have a left sidebar. At desktop width, the diary places wage totals beside the calendar. The typing box on the evening screen is always visible.
 
@@ -72,6 +80,7 @@ For the last-week parser example, try “Aaj talab pe kaam kiya, poora din. Nahi
 - The morning stamp and evening entry share a single calendar row. Each account can store 500 distinct dates. Settings show usage, a one-time daily rate, sign-out and confirmed account deletion. The daily rate applies to all worked days.
 - The service worker caches the interface. Reading or changing personal records needs the server. An offline reload offers a retry. Account data and complaints stay out of the service-worker cache.
 - This prototype does not request phone numbers, IDs, location, faces or photos. It never writes audio to disk. Confirming an entry stores its transcript and fields on the app server. Browser speech recognition may use the browser vendor's online service. Only share a complaint with a recipient you choose.
+- Picture-login speech is used transiently in the browser to match the spoken picture name. Voiceprints are deliberately not used because of privacy and replay risk; HAAZRI DIARY does not store login audio or the recognized login phrase. Browser speech recognition may process microphone audio through the browser vendor's service. The admin dashboard never reads worker diaries, transcripts or complaints.
 
 ## Sample scheme rules and simulation
 
@@ -99,3 +108,5 @@ Adapter documentation: [Sarvam REST transcription](https://docs.sarvam.ai/api-re
 ## Verification
 
 `node --test` covers the English/Hindi/Hinglish parser, translation key parity, language selection, complaint variants, India midnight, week and compensation boundaries, registration collisions, lockout and expiry, quota, demo separation, deletion and optional service contracts. Tests create a temporary database. For an interactive check, run the demo above and confirm the paid and pending totals before and after resolving the complaint.
+
+The admin auth/privacy test checks the separation of worker and admin cookies, the limited dashboard fields, action audit records and the deletion-request gate. Picture matcher tests cover Devanagari, Roman names, synonyms, tolerant spelling, weak-match rejection and yes/no confirmation. Actual browser speech recognition and spoken output still depend on the chosen browser, its voices and microphone permissions.

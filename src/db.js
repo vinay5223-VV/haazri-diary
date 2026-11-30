@@ -13,6 +13,7 @@ db.exec(`
  id TEXT PRIMARY KEY, worksite_id INTEGER REFERENCES worksites, symbol TEXT NOT NULL,
  name TEXT, pin_hash TEXT, pin_salt TEXT, daily_rate INTEGER DEFAULT 300,
  failed_count INTEGER DEFAULT 0, locked_until INTEGER DEFAULT 0, demo INTEGER DEFAULT 0,
+ last_active_day TEXT,
  UNIQUE(worksite_id,symbol));
  CREATE TABLE IF NOT EXISTS entries(
  account_id TEXT REFERENCES accounts ON DELETE CASCADE, work_date TEXT,
@@ -25,7 +26,16 @@ db.exec(`
  CREATE TABLE IF NOT EXISTS official_attendance(
  account_id TEXT REFERENCES accounts ON DELETE CASCADE, work_date TEXT, present INTEGER,
  PRIMARY KEY(account_id,work_date));
+ CREATE TABLE IF NOT EXISTS admin_audit(
+ id INTEGER PRIMARY KEY, action TEXT NOT NULL, worksite_id INTEGER, symbol TEXT,
+ at TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS delete_requests(
+ account_id TEXT PRIMARY KEY REFERENCES accounts ON DELETE CASCADE, created_at TEXT NOT NULL);
 `);
+
+if (!db.pragma('table_info(accounts)').some((column) => column.name === 'last_active_day')) {
+  db.exec('ALTER TABLE accounts ADD COLUMN last_active_day TEXT');
+}
 
 if (!db.pragma('table_info(complaints)').some((column) => column.name === 'body_en')) {
   db.exec('ALTER TABLE complaints ADD COLUMN body_en TEXT');

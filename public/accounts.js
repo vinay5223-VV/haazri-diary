@@ -143,7 +143,7 @@ function settingsView() {
     panel(
       '⚙️',
       L.settings,
-      `<h2>${L.rate}</h2><p>${meter.rateSet ? L.rateLocked : L.sampleRate + ' · ' + L.fixRate}</p><div class="line">${meter.rateSet ? '' : btn('sub', L.less, '−')}<strong>₹${rate}</strong>${meter.rateSet ? '' : btn('add', L.more, '+')}${meter.rateSet ? '' : btn('setRate', L.setRate, '✓', 'primary')}</div><hr><h2>${L.meter}</h2><progress value="${meter.used}" max="${meter.max}"></progress> <span>${meter.used} / ${meter.max} ${L.entries}</span><hr><div class="actions">${btn('fresh', L.fresh, '🌱')}${btn('logout', L.logout, '🔒')}${btn('deleteAsk', L.delete, '🗑️', 'danger')}</div>`,
+      `<h2>${L.rate}</h2><p>${meter.rateSet ? L.rateLocked : L.sampleRate + ' · ' + L.fixRate}</p><div class="line">${meter.rateSet ? '' : btn('sub', L.less, '−')}<strong>₹${rate}</strong>${meter.rateSet ? '' : btn('add', L.more, '+')}${meter.rateSet ? '' : btn('setRate', L.setRate, '✓', 'primary')}</div><hr><h2>${L.meter}</h2><progress value="${meter.used}" max="${meter.max}"></progress> <span>${meter.used} / ${meter.max} ${L.entries}</span><hr><div class="actions">${btn('fresh', L.fresh, '🌱')}${btn('logout', L.logout, '🔒')}${btn('deleteAsk', L.delete, '🗑️', 'danger')}${btn('requestAdminDelete', L.requestAdminDelete, '🙋')}</div>`,
     ),
     L.settings,
   );
@@ -190,6 +190,10 @@ actions.erase = async () => {
   state.cfg = await api('config');
   state.sample = false;
   welcome();
+};
+actions.requestAdminDelete = async () => {
+  await api('account/delete-request', 'POST', {});
+  notify(L.adminDeleteRequested);
 };
 state.other = (key) => {
   if (key === 'settings') return settings();

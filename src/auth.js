@@ -2,6 +2,7 @@ import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { db, directory } from './db.js';
+import { indiaToday } from '../shared/parser.js';
 
 const file = join(directory, 'secret.key');
 try {
@@ -30,6 +31,8 @@ export function identity(req, res, next) {
       timingSafeEqual(Buffer.from(signature), Buffer.from(sign(id + '.' + expires)))
     ) {
       req.account = db.prepare('SELECT * FROM accounts WHERE id=? AND demo<>2').get(id);
+      if (req.account)
+        db.prepare('UPDATE accounts SET last_active_day=? WHERE id=?').run(indiaToday(), id);
     }
   }
   next();

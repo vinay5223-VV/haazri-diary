@@ -5,12 +5,19 @@ import { seed } from './seed.js';
 import { api } from './routes.js';
 import { accounts } from './accounts.js';
 import { services } from './services/routes.js';
+import { admin } from './admin.js';
 seed();
 const app = express(),
   root = fileURLToPath(new URL('../', import.meta.url));
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '32kb' }));
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/admin', (req, res) => res.sendFile(path.join(root, 'public', 'admin.html')));
+app.use('/api/admin', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, admin);
 app.use(
   '/api',
   (req, res, next) => {

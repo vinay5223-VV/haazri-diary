@@ -56,6 +56,14 @@ accounts.post('/login', (req, res) => {
     .get(worksite, symbol);
   if (!a) return res.status(401).json({ error: 'wrong' });
   if (a.locked_until > now) return res.status(429).json({ error: 'locked' });
+  if (!a.pin_hash) {
+    const salt = randomBytes(16).toString('hex');
+    db.prepare(
+      'UPDATE accounts SET pin_salt=?,pin_hash=?,failed_count=0,locked_until=0 WHERE id=?',
+    ).run(salt, derive(pin, salt).toString('hex'), a.id);
+    session(res, a.id);
+    return res.json({ ok: true, reset: true });
+  }
   if (!timingSafeEqual(derive(pin, a.pin_salt), Buffer.from(a.pin_hash, 'hex'))) {
     const failed = a.locked_until ? 1 : a.failed_count + 1;
     db.prepare('UPDATE accounts SET failed_count=?,locked_until=? WHERE id=?').run(
@@ -126,5 +134,12 @@ accounts.delete('/account', requireAccount, (req, res) => {
   if (req.body.confirmed !== true) return res.status(400).json({ error: 'invalid' });
   db.prepare('DELETE FROM accounts WHERE id=?').run(req.account.id);
   res.clearCookie('diary');
+  res.json({ ok: true });
+});
+accounts.post('/account/delete-request', requireAccount, (req, res) => {
+  db.prepare('INSERT OR IGNORE INTO delete_requests(account_id,created_at) VALUES(?,?)').run(
+    req.account.id,
+    new Date().toISOString(),
+  );
   res.json({ ok: true });
 });

@@ -21,7 +21,7 @@ test('language-first greeting includes both language prompts', () => {
   assert.equal(en.languageEnglish, 'English');
 });
 test('welcome narration explains language, phone, account, picture login and services', () => {
-  for (const phrase of ['पहले हिन्दी या English', 'मेरा फ़ोन', 'साझा फ़ोन', 'तीन गुप्त तस्वीरें', 'डेमो देखें', 'लॉग इन']) {
+  for (const phrase of ['पहले हिन्दी या अंग्रेज़ी', 'साझा फ़ोन', 'सहमति दें', 'तीन गुप्त तस्वीरें', 'डेमो देखें', 'लॉग इन']) {
     assert.ok(hi.howNarration.includes(phrase), `Hindi narration should include ${phrase}`);
   }
   for (const phrase of ['Hindi or English', 'My phone', 'Shared phone', 'three secret pictures', 'See demo', 'sign in', 'Complaints']) {

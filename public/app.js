@@ -70,7 +70,13 @@ export const dated = (url) => url + '?asOf=' + today();
 let timer;
 export function notify(text) {
   const el = document.querySelector('#notice');
-  el.textContent = text;
+  el.textContent = '';
+  if (text === L.saved) {
+    const tick = document.createElement('span');
+    tick.className = 'successTick';
+    tick.innerHTML = iconMarkup('✓');
+    el.append(tick, document.createTextNode(' ' + text));
+  } else el.textContent = text;
   clearTimeout(timer);
   timer = setTimeout(() => (el.textContent = ''), 4200);
 }
@@ -403,8 +409,9 @@ function totalSpeech(s) {
     .join(L.speechBreak);
 }
 function stats(s) {
+  const paidPercent = s.due ? Math.round((s.received / s.due) * 100) : 0;
   return (
-    '<div class="stats">' +
+    `<div class="wageRing" style="--paid-angle:${paidPercent * 3.6}deg"><span>${paidPercent}%</span><small>${L.paid}</small></div><div class="stats">` +
     four
       .map(
         (k) =>
@@ -431,7 +438,7 @@ export async function diary() {
           .filter(Boolean)
           .join('')
       : '';
-    return `<button data-act="day" data-val="${date}" class="dayCell day-${status}" aria-label="${dateLabel(date)} ${row ? L.diary : L.noEntry}"><small>${dateLabel(date)}</small><b>${mark}${extra}</b></button>`;
+    return `<button data-act="day" data-val="${date}" class="dayCell day-${status} pay-${row?.pay_status || 'none'}" aria-label="${dateLabel(date)} ${row ? L.diary : L.noEntry}"><small>${dateLabel(date)}</small><b>${mark}${extra}</b></button>`;
   }).join('');
   show(
     'diary',
@@ -465,7 +472,7 @@ export async function complaints(focus) {
     .join('');
   show(
     'complaints',
-    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}<section class="card complaintComposer"><h2>${L.complaintDraft}</h2><label class="srOnly" for="complaintText">${L.complaintPlaceholder}</label><textarea id="complaintText" maxlength="5000" placeholder="${esc(L.complaintPlaceholder)}">${esc(list.find((c) => c.type === 'voice')?.body || '')}</textarea><div class="actions">${btn('complaintMic', L.complaintMic, '🎙️', 'primary')}${btn('saveComplaintDraft', L.saveDraft, '💾')}${btn('clearComplaintDraft', L.clearDraft, '✕')}</div><small id="draftStatus" aria-live="polite"></small></section>${offers}<div class="chips">${facilities}</div><div class="complaintGrid">${cards || (!offers && !facilities ? '<p>' + L.emptyComplaints + '</p>' : '')}</div>`,
+    `<h1>${L.complaints}</h1><p>${L.rule}</p>${state.cfg.demo ? btn('sample', state.sample ? L.realDate : L.sampleDate, '📆') : ''}<section class="card complaintComposer"><h2>${L.complaintDraft}</h2><label class="srOnly" for="complaintText">${L.complaintPlaceholder}</label><textarea id="complaintText" maxlength="5000" placeholder="${esc(L.complaintPlaceholder)}">${esc(list.find((c) => c.type === 'voice')?.body || '')}</textarea><div class="actions">${btn('complaintMic', L.complaintMic, '🎙️', 'primary')}${btn('saveComplaintDraft', L.saveDraft, '💾')}${btn('clearComplaintDraft', L.clearDraft, '✕')}</div><small id="draftStatus" aria-live="polite"></small></section>${offers}<div class="chips">${facilities}</div><div class="complaintGrid">${cards || (!offers && !facilities ? `<div class="emptyState">${iconMarkup('✎')}<p>${L.emptyComplaints}</p></div>` : '')}</div>`,
     focus ? focus.split('\n\n')[0] : s.overdue.length ? L.overdue : L.complaints,
   );
 }

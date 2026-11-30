@@ -1063,7 +1063,7 @@ body:has(.appShell) {
 .languageChoice { flex-direction: column; }
 .howSteps article span .icon { width: 1.7rem; height: 1.7rem; color: var(--green); }
 .appShell { container-type: inline-size; container-name: diary; }
-@container diary (min-width: 390px) and (max-width: 500px) {
+@container diary (min-width: 390px) and (max-width: 600px) {
   .appShell .hero { display: flex; flex-direction: column-reverse; min-height: 0; }
   .appShell .heroCopy { padding: 18px 20px 20px; }
   .appShell .hero h1 { margin: 6px 0 8px; font-size: 2.35rem; line-height: 1.05; }

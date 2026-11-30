@@ -139,7 +139,7 @@ function art() {
 export function welcome() {
   show(
     'welcome',
-    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
+    `<section class="hero"><div class="heroCopy"><span class="overline">${L.welcome}</span><h1>${L.titleA}<br><em>${L.titleB}</em></h1><p>${L.intro}</p><div class="actions">${btn('start', L.start, '✎', 'primary')}${btn('demo', L.demo, '▷')}</div></div>${art()}</section><section class="howStrip"><div class="howHead"><h2>${L.howTitle}</h2>${btn('howListen', L.howListen, '🔊')}</div><div class="howSteps"><article><span aria-hidden="true">🗣️</span><strong>${L.howChoose}</strong></article><article><span aria-hidden="true">🎙️</span><strong>${L.howRecord}</strong></article><article><span aria-hidden="true">📔</span><strong>${L.howReview}</strong></article><article><span aria-hidden="true">📨</span><strong>${L.howComplaint}</strong></article></div></section><div class="sectionTitle"><h2>${L.peek}</h2></div>${tiles()}`,
     L.intro,
     true,
   );
@@ -362,6 +362,7 @@ export const actions = {
     } catch {}
     welcome();
   },
+  howListen: () => speak(L.howNarration),
   language: switchLanguage,
   back: () => (state.cfg.signedIn ? home() : welcome()),
   start: () => {
@@ -393,6 +394,7 @@ export const actions = {
   },
   mic: () => {
     stopAudio();
+    document.querySelector('.mic')?.classList.add('is-listening');
     document.querySelector('#micStatus').textContent = L.listening;
     recognize(
       (t) => parse(t).catch(handle),

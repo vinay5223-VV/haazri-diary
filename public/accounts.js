@@ -149,8 +149,11 @@ function confirmVoice(pending) {
   );
 }
 function requestPictureByVoice(step) {
+  const mic = document.querySelector(`[data-act="pictureMic"][data-val="${step}"]`);
+  mic?.classList.add('is-listening');
   recognize(
     (transcript) => {
+      mic?.classList.remove('is-listening');
       const matched = matchPictureSpeech(transcript, voiceCandidates(step));
       if (matched.status !== 'match') {
         notify(L.voiceWeak);
@@ -161,6 +164,7 @@ function requestPictureByVoice(step) {
       confirmVoice(flow.pendingVoice);
     },
     (reason) => {
+      mic?.classList.remove('is-listening');
       const message = reason === 'unavailable' ? L.voiceUnavailable : L.voiceWeak;
       notify(message);
       speak(message);

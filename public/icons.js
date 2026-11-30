@@ -3,6 +3,7 @@ const glyphs = {
   '✎': 'write', '✏️': 'draft', '🪙': 'coin', '💧': 'water', '✓': 'check', '✅': 'check',
   '✕': 'close', '❌': 'close', '🔊': 'speaker', '✉️': 'complaint', '📨': 'complaint',
   '⚙️': 'settings', '🌤️': 'half', '🌙': 'moon', '🚫': 'unpaid', '🌳': 'tree',
+  '🌊': 'pond', '🛤️': 'road', '🌾': 'field',
   '🩹': 'first_aid', '🚶': 'far', '📤': 'shared', '👌': 'none',
 };
 const paths = {
@@ -21,6 +22,9 @@ const paths = {
   moon: '<path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/>',
   unpaid: '<circle cx="12" cy="12" r="9"/><path d="m7 7 10 10"/>',
   tree: '<path d="m12 2 7 9h-4l5 7H4l5-7H5l7-9Zm0 16v4"/>',
+  pond: '<path d="M2 7c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 7 0M2 13c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 7 0M2 19c2.5-2 4.5-2 7 0s4.5 2 7 0 4.5-2 7 0"/>',
+  road: '<path d="M8 3 5 21m11-18 3 18"/><path d="M12 4v3m0 4v3m0 4v3"/>',
+  field: '<path d="M12 22V5m0 5 5-4m-5 1L8 3m4 12 5-3m-5-1-5-3m5 10 5-2m-5-1-5-3"/><path d="M17 6c1-2 0-3-2-3m-6 1C7 2 8 1 10 2m9 11c2-1 2-2 1-4m-11 1c-2-2-3-1-3 1m12 6c2-1 3 0 2 2m-12-3c-2-1-3 0-2 2"/>',
   first_aid: '<path d="m10 3 11 11-7 7L3 10l7-7Z"/><path d="m11 8-3 3m6 1-3 3m4-10-3 3"/>',
   far: '<circle cx="13" cy="4" r="2"/><path d="m11 8-3 5 4 2 2-4 3 3-1 5m-7-5-3 7m6-4 4 4"/>',
   draft: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
@@ -33,5 +37,5 @@ export function iconMarkup(value) {
     ? `<svg class="icon icon-${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name]}</svg>`
     : symbolIcons.includes(value) ? value : '';
 }
-import { icon, symbolIcons } from './i18n.js';
-export const usedIconGlyphs = [...new Set([...Object.values(icon), '⚙️'])];
+import { icon, siteIcons, symbolIcons } from './i18n.js';
+export const usedIconGlyphs = [...new Set([...Object.values(icon), ...siteIcons, '⚙️'])];
